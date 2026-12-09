@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16a34a">
+<title>Lista de Compras</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <button id="back" class="icon hidden" title="Voltar">←</button>
+  <h1 id="title">🛒 Minhas Listas</h1>
+  <button id="menuBtn" class="icon" title="Produtos cadastrados">⚙️</button>
+</header>
+
+<main>
+  <!-- Tela de grupos -->
+  <section id="groupsView">
+    <form id="groupForm" class="row">
+      <input id="groupName" placeholder="Novo grupo (ex: Mercado, Farmácia)" autocomplete="off" required>
+      <button class="primary">+ Criar</button>
+    </form>
+    <ul id="groups" class="cards"></ul>
+    <p id="noGroups" class="empty">Nenhum grupo ainda. Crie um acima 👆</p>
+  </section>
+
+  <!-- Tela de itens -->
+  <section id="itemsView" class="hidden">
+    <form id="itemForm" class="row">
+      <div class="ac">
+        <input id="itemName" placeholder="Produto" autocomplete="off" required>
+        <ul id="suggest" class="suggest hidden"></ul>
+      </div>
+      <input id="itemQty" class="qty" placeholder="Qtd" autocomplete="off">
+      <button class="primary">+</button>
+    </form>
+    <div class="toolbar">
+      <button id="importBtn">📋 Importar</button>
+      <button id="shareBtn">📤 Copiar</button>
+      <button id="clearDone">🧹 Limpar comprados</button>
+    </div>
+    <p id="progress" class="muted"></p>
+    <ul id="items" class="items"></ul>
+    <p id="noItems" class="empty">Lista vazia. Adicione itens ou importe um texto.</p>
+  </section>
+</main>
+
+<!-- Importar -->
+<dialog id="importDlg">
+  <form method="dialog">
+    <h2>Importar lista</h2>
+    <p class="muted">Cole o texto (ex: do WhatsApp). Cada linha vira um item. Quantidades como "2 ovos", "banana x6" ou "leite - 3" são reconhecidas.</p>
+    <textarea id="importText" rows="10" placeholder="ovos 12&#10;banana&#10;2 abacates"></textarea>
+    <div class="actions">
+      <button value="cancel">Cancelar</button>
+      <button id="importOk" value="ok" class="primary">Importar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Cadastro de produtos -->
+<dialog id="prodDlg">
+  <form method="dialog">
+    <h2>Produtos comuns</h2>
+    <p class="muted">Usados no autocompletar. Itens que você adiciona entram aqui automaticamente.</p>
+    <div class="row">
+      <input id="prodNew" placeholder="Novo produto" autocomplete="off">
+      <button id="prodAdd" type="button" class="primary">+</button>
+    </div>
+    <input id="prodFilter" placeholder="🔍 Filtrar..." autocomplete="off">
+    <ul id="prodList" class="prodlist"></ul>
+    <div class="actions">
+      <button id="prodReset" type="button">Restaurar padrão</button>
+      <button value="ok" class="primary">Fechar</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="products.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
