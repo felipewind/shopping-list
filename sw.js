@@ -1,5 +1,5 @@
 // Service worker: app funciona offline. Mude VERSION a cada deploy para atualizar o cache.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'compras-' + VERSION;
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'products.js', 'firebase.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];

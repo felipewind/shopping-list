@@ -2,14 +2,14 @@
 // Sem firebaseConfig preenchido, o app continua só no modo local.
 const V = '13.5.0', CDN = `https://www.gstatic.com/firebasejs/${V}/`;
 
-// >>> COLE AQUI o firebaseConfig do console (Configurações do projeto → Seus apps → Web)
+// Config web do Firebase (pública; os dados são protegidos por firestore.rules)
 const firebaseConfig = {
-  apiKey: 'COLE_AQUI',
-  authDomain: 'COLE_AQUI.firebaseapp.com',
-  projectId: 'COLE_AQUI',
-  storageBucket: 'COLE_AQUI.firebasestorage.app',
-  messagingSenderId: 'COLE_AQUI',
-  appId: 'COLE_AQUI',
+  apiKey: 'AIzaSyCjyB8Rhx6tAdsO3sbVWPBBYiV5pJMQHsw',
+  authDomain: 'shopping-list-c69c3.firebaseapp.com',
+  projectId: 'shopping-list-c69c3',
+  storageBucket: 'shopping-list-c69c3.firebasestorage.app',
+  messagingSenderId: '779516441796',
+  appId: '1:779516441796:web:c2b23b70213f80c7dd0591',
 };
 const ADMIN_EMAIL = 'felipewind@gmail.com';
 const CASA_KEY = 'compras.casa', MIG_KEY = 'compras.migrado', AUTH_KEY = 'compras.autorizado.';

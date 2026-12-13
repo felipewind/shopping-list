@@ -1,6 +1,6 @@
 # Plano: Login Google, listas compartilhadas e PWA
 
-Status: implementado (falta colar o `firebaseConfig` em `firebase.js` e publicar `firestore.rules`).
+Status: implementado e configurado (projeto Firebase `shopping-list-c69c3`).
 
 Objetivo: manter o app no GitHub Pages (repo público), adicionar login com Google via Firebase, sincronizar listas em tempo real entre pessoas autorizadas ("Casas") e permitir instalar o app pelo Chrome (PWA).
 
