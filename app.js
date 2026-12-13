@@ -26,7 +26,8 @@ function toast(msg) {
 }
 
 function learn(name) {
-  if (!products.some(p => norm(p) === norm(name))) { products.push(cap(name)); saveProd(); }
+  if (products.some(p => norm(p) === norm(name))) return false;
+  products.push(cap(name)); saveProd(); return true;
 }
 
 /* ---------- Grupos ---------- */
@@ -130,13 +131,30 @@ function addItem(name, qty = '') {
   const g = grp(), ex = g.items.find(i => norm(i.name) === norm(name));
   if (ex) { ex.qty = qty || ex.qty; ex.done = false; }
   else g.items.push({ id: uid(), name, qty, done: false });
-  learn(name);
+  return learn(name) ? name : null; // devolve o nome se for produto novo
+}
+
+/* Produto novo: sugere escolher a categoria (opcional; se ignorar, fica a adivinhada) */
+let catTimer;
+function askCat(name) {
+  const box = $('#catPick'), now = catOf(name); clearTimeout(catTimer);
+  box.innerHTML = `<span class="muted">Produto novo! Categoria de <b>${esc(name)}</b>:</span>` +
+    CATS.map(c => `<button type="button" class="${c === now ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('') +
+    `<button type="button" class="x" title="Fechar">✕</button>`;
+  box.classList.remove('hidden');
+  box.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.c) { cats[norm(name)] = b.dataset.c; saveCats(); renderItems(); }
+    box.classList.add('hidden');
+  };
+  catTimer = setTimeout(() => box.classList.add('hidden'), 15000);
 }
 
 $('#itemForm').onsubmit = e => {
   e.preventDefault();
-  addItem($('#itemName').value, $('#itemQty').value.trim()); save();
+  const novo = addItem($('#itemName').value, $('#itemQty').value.trim()); save();
   $('#itemName').value = ''; $('#itemQty').value = ''; hideSuggest();
+  if (novo) askCat(novo); else $('#catPick').classList.add('hidden');
   renderItems(); $('#itemName').focus();
 };
 

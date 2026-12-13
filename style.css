@@ -55,3 +55,8 @@ dialog textarea{resize:vertical}
 .items li.dragging{opacity:.85;box-shadow:0 6px 16px #0004;border-color:var(--g);position:relative;z-index:2}
 .pname{flex:1;cursor:pointer}
 .pname small{margin-left:4px}
+.catpick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--c);border:1px solid var(--g);border-radius:12px;padding:10px;margin-bottom:12px}
+.catpick>span{width:100%}
+.catpick button{padding:6px 10px;font-size:.85rem;border-radius:999px}
+.catpick button.on{background:#16a34a22;border-color:var(--g)}
+.catpick button.x{margin-left:auto;border:none;background:none}
