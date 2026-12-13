@@ -60,3 +60,8 @@ dialog textarea{resize:vertical}
 .catpick button{padding:6px 10px;font-size:.85rem;border-radius:999px}
 .catpick button.on{background:#16a34a22;border-color:var(--g)}
 .catpick button.x{margin-left:auto;border:none;background:none}
+.stick{position:sticky;top:calc(var(--hh,56px) - 1px);z-index:4;background:var(--bg);margin:-16px -16px 0;padding:12px 16px 2px;box-shadow:0 6px 8px -8px #0004}
+.stick .row{margin-bottom:8px}
+.stick .toolbar{margin-bottom:4px}
+.stick .toolbar button{padding:6px}
+.stick #progress{margin:2px 0 4px}

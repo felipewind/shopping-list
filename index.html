@@ -31,6 +31,7 @@
 
   <!-- Tela de itens -->
   <section id="itemsView" class="hidden">
+    <div class="stick">
     <form id="itemForm" class="row">
       <div class="ac">
         <input id="itemName" placeholder="Produto" autocomplete="off" required>
@@ -43,9 +44,10 @@
     <div class="toolbar">
       <button id="importBtn">📋 Importar</button>
       <button id="shareBtn">📤 Copiar</button>
-      <button id="clearDone">🧹 Limpar comprados</button>
+      <button id="clearDone" title="Remover os itens já comprados">🧹 Limpar</button>
     </div>
     <p id="progress" class="muted"></p>
+    </div>
     <ul id="items" class="items"></ul>
     <p id="noItems" class="empty">Lista vazia. Adicione itens ou importe um texto.</p>
   </section>

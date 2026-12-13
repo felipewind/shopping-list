@@ -261,6 +261,8 @@ window.app = {
 };
 
 /* ---------- Início ---------- */
+const headerH = () => document.documentElement.style.setProperty('--hh', $('header').offsetHeight + 'px');
+headerH(); addEventListener('resize', headerH);
 $('#appVersion').textContent = 'v' + APP_VERSION;
 const startId = location.hash.slice(1);
 if (startId && data.groups.some(g => g.id === startId)) openGroup(startId); else renderGroups();
