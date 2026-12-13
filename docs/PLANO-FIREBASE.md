@@ -1,0 +1,105 @@
+# Plano: Login Google, listas compartilhadas e PWA
+
+Objetivo: manter o app no GitHub Pages (repo público), adicionar login com Google via Firebase, sincronizar listas em tempo real entre pessoas autorizadas ("Casas") e permitir instalar o app pelo Chrome (PWA).
+
+## Decisões
+
+- **Firebase Auth (Google) + Firestore**, carregados via CDN (SDK modular, sem build).
+- A config web do Firebase fica no código (é pública por natureza). Quem protege os dados são as **regras do Firestore**.
+- **Admin único**: o e-mail do Felipe, fixo no código e nas regras (`ADMIN_EMAIL`).
+- **Lista de autorizados** (allowlist) no Firestore, editada só pelo admin na tela "Usuários".
+- **Não autorizado ou deslogado** = modo local atual (localStorage, offline), sem acesso ao Firestore.
+- **Casas**: usuário autorizado cria uma casa e convida membros por e-mail (o membro também precisa estar na allowlist). Cada um só vê as casas das quais é membro.
+- **Offline**: cache persistente do Firestore (`persistentLocalCache`) para funcionar sem sinal no mercado; sincroniza ao voltar.
+- **Migração**: no primeiro login autorizado, oferecer copiar os grupos do localStorage para uma casa.
+
+## Modelo de dados (Firestore)
+
+```
+allowlist/{email}                  { addedAt, addedBy }
+casas/{casaId}                     { nome, ownerEmail, membros: [emails], produtos: [nomes], createdAt }
+casas/{casaId}/grupos/{grupoId}    { nome, ordem, createdAt }
+casas/{casaId}/grupos/{grupoId}/itens/{itemId}
+                                   { nome, qtd, feito, ordem, updatedAt, updatedBy }
+```
+
+- E-mails sempre em minúsculas.
+- `grupos`/`itens` espelham o formato atual (`groups[].items[]`) para reaproveitar a renderização.
+- Itens em subcoleção (e não array) para evitar conflito quando duas pessoas marcam itens ao mesmo tempo.
+- `produtos` (autocomplete aprendido) fica no doc da casa; a lista padrão (`products.js`) continua local.
+
+## Regras de segurança (esboço)
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function email()     { return request.auth.token.email.lower(); }
+    function signedIn()  { return request.auth != null && request.auth.token.email_verified; }
+    function isAdmin()   { return signedIn() && email() == 'ADMIN_EMAIL'; }
+    function allowed()   { return isAdmin() || (signedIn() && exists(/databases/$(db)/documents/allowlist/$(email()))); }
+    function membro(c)   { return allowed() && email() in get(/databases/$(db)/documents/casas/$(c)).data.membros; }
+
+    match /allowlist/{e} {
+      allow get: if signedIn() && e == email();   // cada um checa se está autorizado
+      allow list, write: if isAdmin();
+    }
+    match /casas/{c} {
+      allow read: if allowed() && email() in resource.data.membros;
+      allow create: if allowed() && request.resource.data.ownerEmail == email()
+                    && email() in request.resource.data.membros;
+      allow update: if membro(c);                  // renomear, convidar, produtos
+      allow delete: if allowed() && resource.data.ownerEmail == email();
+      match /{sub=**} { allow read, write: if membro(c); }
+    }
+  }
+}
+```
+
+Consulta das casas do usuário: `where('membros', 'array-contains', email)` (compatível com a regra de leitura).
+
+## O que o Felipe faz no console (uma vez)
+
+1. Em <https://console.firebase.google.com> criar o projeto (ex.: `lista-compras`). Analytics pode ficar desligado.
+2. **Authentication → Sign-in method → Google → Ativar** (definir e-mail de suporte).
+3. **Authentication → Settings → Authorized domains → adicionar `felipewind.github.io`** (`localhost` já vem).
+4. **Firestore Database → Criar banco** em modo produção, região `southamerica-east1` (São Paulo).
+5. **Configurações do projeto → Seus apps → Web (`</>`)** registrar o app (sem Hosting) e me mandar o objeto `firebaseConfig`.
+6. Confirmar o e-mail Google que será o admin.
+7. Depois que eu commitar `firestore.rules`, colar o conteúdo em **Firestore → Regras → Publicar** (ou rodar `firebase deploy --only firestore:rules`).
+
+Plano gratuito (Spark) é suficiente para esse uso.
+
+## Fases de implementação
+
+**Fase 1: PWA** (independente do Firebase)
+- `manifest.webmanifest` (nome, cores, `display: standalone`, `start_url: ./`), ícones 192/512 e maskable.
+- `sw.js`: cache dos arquivos estáticos (cache-first com versão), registrado no `index.html`.
+- Resultado: "Instalar app" no Chrome, abre offline.
+
+**Fase 2: Login e camada de dados**
+- `firebase.js`: init com a config, `persistentLocalCache`, login com `signInWithPopup` (fallback `signInWithRedirect` no app instalado), logout.
+- Refatorar `app.js` para usar um "store" com duas implementações: `LocalStore` (atual) e `CloudStore` (Firestore com `onSnapshot`). As funções de render não mudam.
+- Ao logar: checar admin/allowlist. Autorizado → `CloudStore`; senão → aviso "sem acesso, usando modo local".
+- Botão de conta no topo (foto/e-mail, sair).
+
+**Fase 3: Admin "Usuários"**
+- Tela visível só para o admin: listar, adicionar e remover e-mails da allowlist.
+
+**Fase 4: Casas**
+- Seletor de casa no topo (lembra a última usada).
+- Criar, renomear e excluir casa; convidar/remover membros por e-mail; sair da casa.
+- Grupos e itens em tempo real dentro da casa selecionada.
+
+**Fase 5: Migração**
+- No primeiro login autorizado com dados locais: "Copiar suas listas para a casa X?" (batch write). Mantém o localStorage como backup.
+
+**Fase 6: Testes e publicação**
+- Testar regras no Emulator/Rules Playground (autorizado, não autorizado, não membro).
+- Testar offline (modo avião) e sincronização entre dois aparelhos.
+- Commitar `firestore.rules` no repo e publicar.
+
+## Futuro (fora do escopo agora)
+
+- APK via Bubblewrap/PWABuilder (TWA) e talvez Play Store (precisa `assetlinks.json` no domínio).
+- Cadastro aberto ou "convite para uma casa já concede acesso" (trocar a checagem de allowlist nas regras).
