@@ -38,7 +38,7 @@ function renderGroups() {
         if (confirm(`Excluir o grupo "${g.name}"?`)) { data.groups = data.groups.filter(x => x !== g); save(); renderGroups(); }
       } else if (e.target.closest('.edit')) {
         const n = prompt('Novo nome:', g.name); if (n && n.trim()) { g.name = n.trim(); save(); renderGroups(); }
-      } else open(g.id);
+      } else openGroup(g.id);
     };
     ul.append(li);
   });
@@ -52,7 +52,7 @@ $('#groupForm').onsubmit = e => {
   $('#groupName').value = ''; renderGroups();
 };
 
-function open(id) {
+function openGroup(id) {
   current = id; location.hash = id;
   $('#groupsView').classList.add('hidden'); $('#itemsView').classList.remove('hidden');
   $('#back').classList.remove('hidden'); $('#title').textContent = grp().name;
@@ -194,10 +194,10 @@ window.app = {
   setData(d) { data = d; refresh(); },
   setProducts(p) { products = p && p.length ? p : [...DEFAULT_PRODUCTS]; if ($('#prodDlg').open) renderProd(); },
   toast,
-  openHash() { const id = location.hash.slice(1); if (id && !current && data.groups.some(g => g.id === id)) open(id); },
+  openHash() { const id = location.hash.slice(1); if (id && !current && data.groups.some(g => g.id === id)) openGroup(id); },
 };
 
 /* ---------- Início ---------- */
 const startId = location.hash.slice(1);
-if (startId && data.groups.some(g => g.id === startId)) open(startId); else renderGroups();
+if (startId && data.groups.some(g => g.id === startId)) openGroup(startId); else renderGroups();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
