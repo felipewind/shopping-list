@@ -261,6 +261,7 @@ window.app = {
 };
 
 /* ---------- Início ---------- */
+$('#appVersion').textContent = 'v' + APP_VERSION;
 const startId = location.hash.slice(1);
 if (startId && data.groups.some(g => g.id === startId)) openGroup(startId); else renderGroups();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

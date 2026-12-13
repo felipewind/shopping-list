@@ -1,7 +1,7 @@
-// Service worker: app funciona offline. Mude VERSION a cada deploy para atualizar o cache.
-const VERSION = 'v5';
-const CACHE = 'compras-' + VERSION;
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'products.js', 'categories.js', 'firebase.js',
+// Service worker: app funciona offline. A versão (version.js) renova o cache.
+importScripts('version.js');
+const CACHE = 'compras-' + APP_VERSION;
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'version.js', 'products.js', 'categories.js', 'firebase.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
