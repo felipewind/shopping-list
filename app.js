@@ -1,11 +1,15 @@
 const $ = s => document.querySelector(s);
 const KEY = 'compras.v1', PKEY = 'compras.produtos.v1';
-let data = JSON.parse(localStorage.getItem(KEY) || '{"groups":[]}');
-let products = JSON.parse(localStorage.getItem(PKEY) || 'null') || [...DEFAULT_PRODUCTS];
+const loadLocal = () => JSON.parse(localStorage.getItem(KEY) || '{"groups":[]}');
+const loadLocalProd = () => JSON.parse(localStorage.getItem(PKEY) || 'null') || [...DEFAULT_PRODUCTS];
+let data = loadLocal();
+let products = loadLocalProd();
 let current = null;
+let cloud = null; // definido por firebase.js quando o usuário está numa casa
+let homeTitle = '🛒 Minhas Listas';
 
-const save = () => localStorage.setItem(KEY, JSON.stringify(data));
-const saveProd = () => localStorage.setItem(PKEY, JSON.stringify(products));
+const save = () => cloud ? cloud.save(data) : localStorage.setItem(KEY, JSON.stringify(data));
+const saveProd = () => cloud ? cloud.saveProd(products) : localStorage.setItem(PKEY, JSON.stringify(products));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -57,7 +61,7 @@ function open(id) {
 function home() {
   current = null; history.replaceState(null, '', location.pathname);
   $('#itemsView').classList.add('hidden'); $('#groupsView').classList.remove('hidden');
-  $('#back').classList.add('hidden'); $('#title').textContent = '🛒 Minhas Listas';
+  $('#back').classList.add('hidden'); $('#title').textContent = homeTitle;
   renderGroups();
 }
 $('#back').onclick = home;
@@ -171,6 +175,29 @@ $('#prodAdd').onclick = addProd;
 $('#prodNew').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addProd(); } };
 $('#prodReset').onclick = () => { if (confirm('Restaurar a lista padrão de produtos?')) { products = [...DEFAULT_PRODUCTS]; saveProd(); renderProd(); } };
 
+/* ---------- Ponte com firebase.js ---------- */
+function refresh() {
+  if (current && grp()) { $('#title').textContent = grp().name; renderItems(); }
+  else if (current) home();
+  else { $('#title').textContent = homeTitle; renderGroups(); }
+  if ($('#prodDlg').open) renderProd();
+}
+window.app = {
+  get data() { return data; },
+  loadLocal,
+  // c = null volta para o modo local
+  use(c, title) {
+    cloud = c; homeTitle = title || '🛒 Minhas Listas';
+    if (!c) { data = loadLocal(); products = loadLocalProd(); }
+    refresh();
+  },
+  setData(d) { data = d; refresh(); },
+  setProducts(p) { products = p && p.length ? p : [...DEFAULT_PRODUCTS]; if ($('#prodDlg').open) renderProd(); },
+  toast,
+  openHash() { const id = location.hash.slice(1); if (id && !current && data.groups.some(g => g.id === id)) open(id); },
+};
+
 /* ---------- Início ---------- */
 const startId = location.hash.slice(1);
 if (startId && data.groups.some(g => g.id === startId)) open(startId); else renderGroups();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

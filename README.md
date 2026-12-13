@@ -1,3 +1,6 @@
 # Lista de Compras
 
-App web simples de lista de compras (salva no navegador). Acesse via GitHub Pages.
+App web de lista de compras no GitHub Pages. Instalável pelo Chrome (PWA) e funciona offline.
+
+- Sem login: listas salvas só no aparelho.
+- Com login Google autorizado: listas compartilhadas por "Casa", em tempo real (Firebase). Detalhes em [docs/PLANO-FIREBASE.md](docs/PLANO-FIREBASE.md).

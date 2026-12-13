@@ -1,0 +1,33 @@
+rules_version = '2';
+// Cole no console: Firestore Database → Regras → Publicar
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function email()    { return request.auth.token.email.lower(); }
+    function isAdmin()  { return signedIn() && email() == 'felipewind@gmail.com'; }
+    function allowed()  { return isAdmin() || (signedIn() && exists(/databases/$(db)/documents/allowlist/$(email()))); }
+    function membro(c)  { return allowed() && email() in get(/databases/$(db)/documents/casas/$(c)).data.membros; }
+
+    // Usuários autorizados: só o admin gerencia; cada um pode checar o próprio e-mail
+    match /allowlist/{e} {
+      allow get: if signedIn() && (e == email() || isAdmin());
+      allow list, create, update, delete: if isAdmin();
+    }
+
+    match /casas/{c} {
+      allow read: if allowed() && email() in resource.data.membros;
+      allow create: if allowed() && request.resource.data.ownerEmail == email()
+                    && email() in request.resource.data.membros;
+      // qualquer membro edita (nome, membros, produtos), mas o dono não muda nem sai
+      allow update: if allowed() && email() in resource.data.membros
+                    && request.resource.data.ownerEmail == resource.data.ownerEmail
+                    && resource.data.ownerEmail in request.resource.data.membros;
+      allow delete: if allowed() && resource.data.ownerEmail == email();
+
+      // grupos e itens
+      match /{sub=**} {
+        allow read, write: if membro(c);
+      }
+    }
+  }
+}

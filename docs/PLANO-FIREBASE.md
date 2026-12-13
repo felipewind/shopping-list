@@ -1,12 +1,14 @@
 # Plano: Login Google, listas compartilhadas e PWA
 
+Status: implementado (falta colar o `firebaseConfig` em `firebase.js` e publicar `firestore.rules`).
+
 Objetivo: manter o app no GitHub Pages (repo público), adicionar login com Google via Firebase, sincronizar listas em tempo real entre pessoas autorizadas ("Casas") e permitir instalar o app pelo Chrome (PWA).
 
 ## Decisões
 
 - **Firebase Auth (Google) + Firestore**, carregados via CDN (SDK modular, sem build).
 - A config web do Firebase fica no código (é pública por natureza). Quem protege os dados são as **regras do Firestore**.
-- **Admin único**: o e-mail do Felipe, fixo no código e nas regras (`ADMIN_EMAIL`).
+- **Admin único**: o e-mail do Felipe, fixo no código e nas regras (felipewind@gmail.com).
 - **Lista de autorizados** (allowlist) no Firestore, editada só pelo admin na tela "Usuários".
 - **Não autorizado ou deslogado** = modo local atual (localStorage, offline), sem acesso ao Firestore.
 - **Casas**: usuário autorizado cria uma casa e convida membros por e-mail (o membro também precisa estar na allowlist). Cada um só vê as casas das quais é membro.
@@ -36,7 +38,7 @@ service cloud.firestore {
   match /databases/{db}/documents {
     function email()     { return request.auth.token.email.lower(); }
     function signedIn()  { return request.auth != null && request.auth.token.email_verified; }
-    function isAdmin()   { return signedIn() && email() == 'ADMIN_EMAIL'; }
+    function isAdmin()   { return signedIn() && email() == 'felipewind@gmail.com'; }
     function allowed()   { return isAdmin() || (signedIn() && exists(/databases/$(db)/documents/allowlist/$(email()))); }
     function membro(c)   { return allowed() && email() in get(/databases/$(db)/documents/casas/$(c)).data.membros; }
 

@@ -6,12 +6,15 @@
 <meta name="theme-color" content="#16a34a">
 <title>Lista de Compras</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
   <button id="back" class="icon hidden" title="Voltar">←</button>
   <h1 id="title">🛒 Minhas Listas</h1>
+  <button id="accountBtn" class="icon hidden" title="Conta e casas">👤</button>
   <button id="menuBtn" class="icon" title="Produtos cadastrados">⚙️</button>
 </header>
 
@@ -78,7 +81,17 @@
   </form>
 </dialog>
 
+<!-- Conta / casas / usuários -->
+<dialog id="acctDlg">
+  <form method="dialog">
+    <h2>Conta</h2>
+    <div id="acctBody"></div>
+    <div class="actions"><button value="ok" class="primary">Fechar</button></div>
+  </form>
+</dialog>
+
 <script src="products.js"></script>
 <script src="app.js"></script>
+<script type="module" src="firebase.js"></script>
 </body>
 </html>
