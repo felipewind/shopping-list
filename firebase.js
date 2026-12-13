@@ -53,7 +53,7 @@ async function start() {
       b.commit().catch(fail);
     }
   }
-  const itemDoc = it => ({ nome: it.name, qtd: it.qty || '', feito: !!it.done, por: email });
+  const itemDoc = (it, ordem) => ({ nome: it.name, qtd: it.qty || '', feito: !!it.done, ordem, por: email });
 
   // Store usado pelo app.js: compara com o último estado sincronizado e grava só o que mudou
   const store = {
@@ -62,23 +62,25 @@ async function start() {
       for (const g of d.groups) {
         const o = old.get(g.id); old.delete(g.id);
         if (!o || o.name !== g.name) ops.push(['set', gref(g.id), { nome: g.name }]);
-        const oi = new Map((o ? o.items : []).map(i => [i.id, i]));
-        for (const it of g.items) {
-          const x = oi.get(it.id); oi.delete(it.id);
-          if (!x || x.name !== it.name || x.qty !== it.qty || x.done !== it.done) ops.push(['set', iref(g.id, it.id), itemDoc(it)]);
-        }
+        const oi = new Map((o ? o.items : []).map((i, k) => [i.id, [i, k]]));
+        g.items.forEach((it, k) => {
+          const [x, ok] = oi.get(it.id) || []; oi.delete(it.id);
+          if (!x || ok !== k || x.name !== it.name || x.qty !== it.qty || x.done !== it.done) ops.push(['set', iref(g.id, it.id), itemDoc(it, k)]);
+        });
         for (const id of oi.keys()) ops.push(['del', iref(g.id, id)]);
       }
       for (const o of old.values()) { o.items.forEach(i => ops.push(['del', iref(o.id, i.id)])); ops.push(['del', gref(o.id)]); }
       last = clone(d); commit(ops);
     },
     saveProd(p) { updateDoc(doc(db, 'casas', casaId), { produtos: p }).catch(fail); },
+    saveCats(c) { updateDoc(doc(db, 'casas', casaId), { categorias: c }).catch(fail); },
   };
 
   function emit() {
     const d = { groups: Object.keys(gmeta).sort().map(gid => ({
       id: gid, name: gmeta[gid].nome,
-      items: Object.values(gitems[gid] || {}).sort((a, b) => a.id < b.id ? -1 : 1),
+      items: Object.values(gitems[gid] || {}).sort((a, b) => (a.ordem ?? 1e9) - (b.ordem ?? 1e9) || (a.id < b.id ? -1 : 1))
+        .map(({ ordem, ...i }) => i),
     })) };
     last = clone(d); app.setData(d); app.openHash();
   }
@@ -92,13 +94,13 @@ async function start() {
   function selectCasa(id) {
     stopCasa(); casaId = id; localStorage.setItem(CASA_KEY, id);
     const c = casa();
-    app.use(store, '🏠 ' + (c ? c.nome : 'Casa')); app.setData({ groups: [] }); app.setProducts(c && c.produtos);
+    app.use(store, '🏠 ' + (c ? c.nome : 'Casa')); app.setData({ groups: [] }); app.setProducts(c && c.produtos); app.setCats(c && c.categorias);
     casaUnsubs.push(onSnapshot(collection(db, 'casas', id, 'grupos'), snap => {
       const seen = new Set();
       snap.docs.forEach(d => {
         seen.add(d.id); gmeta[d.id] = d.data();
         if (!itemUnsubs[d.id]) itemUnsubs[d.id] = onSnapshot(collection(db, 'casas', id, 'grupos', d.id, 'itens'), s => {
-          gitems[d.id] = Object.fromEntries(s.docs.map(x => { const v = x.data(); return [x.id, { id: x.id, name: v.nome, qty: v.qtd || '', done: !!v.feito }]; }));
+          gitems[d.id] = Object.fromEntries(s.docs.map(x => { const v = x.data(); return [x.id, { id: x.id, name: v.nome, qty: v.qtd || '', done: !!v.feito, ordem: v.ordem }]; }));
           emit();
         }, fail);
       });
@@ -119,7 +121,7 @@ async function start() {
     const local = app.loadLocal(), ops = [];
     local.groups.forEach(g => {
       ops.push(['set', gref(g.id), { nome: g.name }]);
-      g.items.forEach(it => ops.push(['set', iref(g.id, it.id), itemDoc(it)]));
+      g.items.forEach((it, k) => ops.push(['set', iref(g.id, it.id), itemDoc(it, k)]));
     });
     commit(ops); localStorage.setItem(MIG_KEY, '1');
     app.toast(`${local.groups.length} lista(s) copiada(s)`);
@@ -154,7 +156,7 @@ async function start() {
       }
       const c = casa() || casas.find(x => x.id === localStorage.getItem(CASA_KEY)) || casas[0];
       if (c.id !== casaId) selectCasa(c.id);
-      else { app.use(store, '🏠 ' + c.nome); app.setProducts(c.produtos); }
+      else { app.use(store, '🏠 ' + c.nome); app.setProducts(c.produtos); app.setCats(c.categorias); }
       render();
     }, fail));
     if (isAdmin) unsubs.push(onSnapshot(collection(db, 'allowlist'), s => { allow = s.docs.map(d => d.id).sort(); render(); }, fail));

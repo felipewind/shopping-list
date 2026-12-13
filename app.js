@@ -1,20 +1,24 @@
 const $ = s => document.querySelector(s);
-const KEY = 'compras.v1', PKEY = 'compras.produtos.v1';
+const KEY = 'compras.v1', PKEY = 'compras.produtos.v1', CKEY = 'compras.categorias.v1';
 const loadLocal = () => JSON.parse(localStorage.getItem(KEY) || '{"groups":[]}');
 const loadLocalProd = () => JSON.parse(localStorage.getItem(PKEY) || 'null') || [...DEFAULT_PRODUCTS];
 let data = loadLocal();
 let products = loadLocalProd();
+const loadLocalCats = () => JSON.parse(localStorage.getItem(CKEY) || '{}');
+let cats = loadLocalCats(); // categoria escolhida pelo usuário, por produto (nome normalizado)
 let current = null;
 let cloud = null; // definido por firebase.js quando o usuário está numa casa
 let homeTitle = '🛒 Minhas Listas';
 
 const save = () => cloud ? cloud.save(data) : localStorage.setItem(KEY, JSON.stringify(data));
 const saveProd = () => cloud ? cloud.saveProd(products) : localStorage.setItem(PKEY, JSON.stringify(products));
+const saveCats = () => cloud ? cloud.saveCats(cats) : localStorage.setItem(CKEY, JSON.stringify(cats));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const grp = () => data.groups.find(g => g.id === current);
+const catOf = name => cats[norm(name)] || guessCat(name);
 
 function toast(msg) {
   const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
@@ -68,22 +72,57 @@ $('#back').onclick = home;
 window.onhashchange = () => { const id = location.hash.slice(1); if (!id && current) home(); };
 
 /* ---------- Itens ---------- */
+let dragging = false;
 function renderItems() {
+  if (dragging) return; // não redesenha no meio de um arraste
   const g = grp(), ul = $('#items'); ul.innerHTML = '';
-  const sorted = [...g.items].sort((a, b) => a.done - b.done);
-  sorted.forEach(it => {
-    const li = document.createElement('li'); if (it.done) li.className = 'done';
-    li.innerHTML = `<input type="checkbox" ${it.done ? 'checked' : ''}><span class="name">${esc(it.name)}</span>
-      <span class="q" title="Editar quantidade">${esc(it.qty || '')}</span><button class="del" title="Remover">✕</button>`;
-    li.querySelector('input').onchange = () => { it.done = !it.done; save(); renderItems(); };
-    li.querySelector('.name').onclick = () => { it.done = !it.done; save(); renderItems(); };
-    li.querySelector('.q').onclick = () => { const q = prompt(`Quantidade de ${it.name}:`, it.qty || ''); if (q !== null) { it.qty = q.trim(); save(); renderItems(); } };
-    li.querySelector('.del').onclick = () => { g.items = g.items.filter(x => x !== it); save(); renderItems(); };
-    ul.append(li);
+  const pend = g.items.filter(i => !i.done), done = g.items.filter(i => i.done);
+  const sections = CATS.map(c => [c, pend.filter(i => catOf(i.name) === c)]).filter(x => x[1].length);
+  if (done.length) sections.push(['✅ Comprados', done]);
+  sections.forEach(([c, list]) => {
+    const h = document.createElement('li'); h.className = 'cat'; h.textContent = c; ul.append(h);
+    list.forEach(it => ul.append(itemLi(g, it, c)));
   });
-  const done = g.items.filter(i => i.done).length;
-  $('#progress').textContent = g.items.length ? `${done} de ${g.items.length} comprados` : '';
+  $('#progress').textContent = g.items.length ? `${done.length} de ${g.items.length} comprados` : '';
   $('#noItems').classList.toggle('hidden', g.items.length > 0);
+}
+function itemLi(g, it, cat) {
+  const li = document.createElement('li'); li.dataset.id = it.id; li.dataset.cat = it.done ? '' : cat;
+  if (it.done) li.className = 'done';
+  li.innerHTML = `${it.done ? '' : '<span class="grip" title="Arraste para reordenar">⠿</span>'}<input type="checkbox" ${it.done ? 'checked' : ''}><span class="name">${esc(it.name)}</span>
+    <span class="q" title="Editar quantidade">${esc(it.qty || '')}</span><button class="del" title="Remover">✕</button>`;
+  li.querySelector('input').onchange = () => { it.done = !it.done; save(); renderItems(); };
+  li.querySelector('.name').onclick = () => { it.done = !it.done; save(); renderItems(); };
+  li.querySelector('.q').onclick = () => { const q = prompt(`Quantidade de ${it.name}:`, it.qty || ''); if (q !== null) { it.qty = q.trim(); save(); renderItems(); } };
+  li.querySelector('.del').onclick = () => { g.items = g.items.filter(x => x !== it); save(); renderItems(); };
+  const grip = li.querySelector('.grip'); if (grip) grip.onpointerdown = e => drag(e, li);
+  return li;
+}
+
+/* Arrastar para reordenar (dentro da mesma categoria; funciona com toque) */
+function drag(e, li) {
+  e.preventDefault(); dragging = true;
+  const ul = $('#items'), cat = li.dataset.cat;
+  const same = () => [...ul.children].filter(x => x.dataset.cat === cat);
+  li.classList.add('dragging');
+  const move = ev => {
+    const y = ev.clientY, sibs = same().filter(x => x !== li);
+    const before = sibs.find(s => { const r = s.getBoundingClientRect(); return y < r.top + r.height / 2; });
+    if (before) { if (li.nextElementSibling !== before) ul.insertBefore(li, before); }
+    else if (sibs.length) sibs[sibs.length - 1].after(li);
+    if (y < 80) scrollBy(0, -10); else if (y > innerHeight - 80) scrollBy(0, 10);
+  };
+  const up = () => {
+    removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    li.classList.remove('dragging'); dragging = false;
+    const g = grp(), ids = same().map(x => x.dataset.id);
+    const pos = g.items.map((it, i) => ids.includes(it.id) ? i : -1).filter(i => i >= 0);
+    const moved = ids.map(id => g.items.find(it => it.id === id));
+    pos.forEach((p, k) => { g.items[p] = moved[k]; });
+    save(); renderItems();
+  };
+  // ouvintes na janela: mover o <li> no DOM cancela a captura do ponteiro
+  addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 }
 
 function addItem(name, qty = '') {
@@ -165,11 +204,16 @@ $('#importDlg').onclose = () => {
 function renderProd() {
   const q = norm($('#prodFilter').value);
   $('#prodList').innerHTML = products.filter(p => norm(p).includes(q)).sort((a, b) => a.localeCompare(b))
-    .map(p => `<li><span>${esc(p)}</span><button type="button" class="del" data-p="${esc(p)}">✕</button></li>`).join('');
+    .map(p => `<li><span class="pname" data-p="${esc(p)}">${esc(p)} <small class="muted">${esc(catOf(p))}</small></span><button type="button" class="del" data-p="${esc(p)}">✕</button></li>`).join('');
 }
 $('#menuBtn').onclick = () => { $('#prodFilter').value = ''; renderProd(); $('#prodDlg').showModal(); };
 $('#prodFilter').oninput = renderProd;
-$('#prodList').onclick = e => { const b = e.target.closest('.del'); if (b) { products = products.filter(p => p !== b.dataset.p); saveProd(); renderProd(); } };
+$('#prodList').onclick = e => {
+  const b = e.target.closest('.del'); if (b) { products = products.filter(p => p !== b.dataset.p); saveProd(); renderProd(); return; }
+  const n = e.target.closest('.pname'); if (!n) return;
+  const p = n.dataset.p, r = prompt(`Categoria de "${p}" (digite o número):\n` + CATS.map((c, i) => `${i + 1}. ${c}`).join('\n'), CATS.indexOf(catOf(p)) + 1);
+  const c = CATS[+r - 1]; if (c) { cats[norm(p)] = c; saveCats(); renderProd(); if (current) renderItems(); }
+};
 const addProd = () => { const v = $('#prodNew').value.trim(); if (v) { learn(v); $('#prodNew').value = ''; renderProd(); } };
 $('#prodAdd').onclick = addProd;
 $('#prodNew').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addProd(); } };
@@ -188,10 +232,11 @@ window.app = {
   // c = null volta para o modo local
   use(c, title) {
     cloud = c; homeTitle = title || '🛒 Minhas Listas';
-    if (!c) { data = loadLocal(); products = loadLocalProd(); }
+    if (!c) { data = loadLocal(); products = loadLocalProd(); cats = loadLocalCats(); }
     refresh();
   },
   setData(d) { data = d; refresh(); },
+  setCats(c) { cats = c || {}; if (current) renderItems(); },
   setProducts(p) { products = p && p.length ? p : [...DEFAULT_PRODUCTS]; if ($('#prodDlg').open) renderProd(); },
   toast,
   openHash() { const id = location.hash.slice(1); if (id && !current && data.groups.some(g => g.id === id)) openGroup(id); },

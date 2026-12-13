@@ -50,3 +50,8 @@ dialog textarea{resize:vertical}
 #acctBody .btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 #acctBody .btns button{flex:1;font-size:.9rem;padding:8px}
 .danger{color:var(--r)}
+.items li.cat{background:none;border:none;padding:10px 2px 4px;margin:0;font-weight:700;font-size:.9rem;color:var(--m)}
+.grip{cursor:grab;touch-action:none;user-select:none;color:var(--m);font-size:1.2rem;padding:4px 2px;margin:-4px 0}
+.items li.dragging{opacity:.85;box-shadow:0 6px 16px #0004;border-color:var(--g);position:relative;z-index:2}
+.pname{flex:1;cursor:pointer}
+.pname small{margin-left:4px}
