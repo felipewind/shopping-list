@@ -22,21 +22,22 @@ if (!firebaseConfig.apiKey.startsWith('COLE')) start();
 
 async function start() {
   const { initializeApp } = await import(CDN + 'firebase-app.js');
-  const { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut } =
+  const { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut } =
     await import(CDN + 'firebase-auth.js');
   const fs = await import(CDN + 'firebase-firestore.js');
   const { doc, collection, query, where, onSnapshot, getDoc, setDoc, updateDoc, deleteDoc, writeBatch,
     arrayUnion, arrayRemove, serverTimestamp } = fs;
 
   const fb = initializeApp(firebaseConfig);
-  const auth = getAuth(fb);
+  // sessão salva no aparelho (IndexedDB, com localStorage de reserva): continua logado ao reabrir o app
+  const auth = initializeAuth(fb, { persistence: [indexedDBLocalPersistence, browserLocalPersistence], popupRedirectResolver: browserPopupRedirectResolver });
   const db = fs.initializeFirestore(fb, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) });
 
-  let user = null, email = '', isAdmin = false, authorized = false;
+  let user = null, email = '', isAdmin = false, authorized = false, authReady = false;
   let casas = [], casaId = null, casaLoaded = false, allow = [];
   let unsubs = [], casaUnsubs = [], itemUnsubs = {}, gmeta = {}, gitems = {}, last = { groups: [] };
 
-  $('#accountBtn').classList.remove('hidden');
+  $('#accountBtn').classList.remove('hidden'); $('#accountBtn').textContent = '⏳';
   $('#accountBtn').onclick = () => { render(); $('#acctDlg').showModal(); };
 
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -134,14 +135,14 @@ async function start() {
 
   async function checkAllowed() {
     if (isAdmin) return true;
-    try {
-      const ok = (await getDoc(doc(db, 'allowlist', email))).exists();
-      localStorage.setItem(AUTH_KEY + email, ok ? '1' : ''); return ok;
-    } catch { return !!localStorage.getItem(AUTH_KEY + email); } // offline: usa o último resultado
+    const check = getDoc(doc(db, 'allowlist', email)).then(d => { localStorage.setItem(AUTH_KEY + email, d.exists() ? '1' : ''); return d.exists(); });
+    // já autorizado antes: entra na hora e confere em segundo plano (rede lenta no mercado não trava)
+    if (localStorage.getItem(AUTH_KEY + email)) { check.catch(() => {}); return true; }
+    try { return await check; } catch { return false; }
   }
 
   onAuthStateChanged(auth, async u => {
-    stopAll(); user = u; authorized = false;
+    stopAll(); user = u; authorized = false; authReady = true;
     if (!u) { app.use(null); $('#accountBtn').textContent = '👤'; return render(); }
     email = u.email.toLowerCase(); isAdmin = email === ADMIN_EMAIL;
     authorized = await checkAllowed();
@@ -163,12 +164,14 @@ async function start() {
   });
 
   /* ---------- Tela de conta ---------- */
+  const ver = () => `<p class="muted" style="margin-top:12px">Versão ${APP_VERSION}</p>`;
   function render() {
     const body = $('#acctBody'), a = document.activeElement;
     if (a && a.tagName === 'INPUT' && body.contains(a) && a.value) return; // não apaga o que está sendo digitado
+    if (!authReady) { body.innerHTML = '<p class="muted">Conectando...</p>' + ver(); return; }
     if (!user) {
       body.innerHTML = `<p class="muted">Entre com Google para compartilhar listas com sua casa. Sem login, as listas ficam só neste aparelho.</p>
-        <button type="button" class="primary" data-act="login">Entrar com Google</button>`;
+        <button type="button" class="primary" data-act="login">Entrar com Google</button>` + ver();
       return;
     }
     let h = `<p>${esc(email)}${isAdmin ? ' <b>(admin)</b>' : ''}</p>`;
@@ -194,7 +197,7 @@ async function start() {
           <div class="row" style="margin-top:8px"><input id="novoUser" type="email" placeholder="email@gmail.com" autocomplete="off"><button type="button" class="primary" data-act="addUser">Autorizar</button></div>`;
       }
     }
-    h += `<div class="btns" style="margin-top:12px"><button type="button" data-act="logout">Sair da conta</button></div>`;
+    h += `<div class="btns" style="margin-top:12px"><button type="button" data-act="logout">Sair da conta</button></div>` + ver();
     body.innerHTML = h;
   }
 

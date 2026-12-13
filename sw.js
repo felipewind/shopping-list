@@ -19,7 +19,7 @@ self.addEventListener('fetch', e => {
   // Arquivos do app: rede primeiro (pega atualização), cache se offline. SDK: cache primeiro.
   e.respondWith(sdk
     ? caches.match(e.request).then(r => r || fetch(e.request).then(res => put(e.request, res)))
-    : fetch(e.request).then(res => put(e.request, res)).catch(() => caches.match(e.request, { ignoreSearch: true })));
+    : fetch(e.request, { cache: 'no-cache' }).then(res => put(e.request, res)).catch(() => caches.match(e.request, { ignoreSearch: true })));
 });
 function put(req, res) {
   if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
