@@ -1,10 +1,11 @@
 // Categorias de produtos (ordem = ordem de exibição na lista)
 const CATS = ['🍎 Frutas e verduras', '🥩 Carnes e peixes', '🧀 Frios e laticínios', '🍞 Padaria', '🥫 Mercearia',
-  '🧊 Congelados', '🥤 Bebidas', '🧽 Limpeza', '🧴 Higiene', '📦 Outros'];
+  '🧊 Congelados', '🥤 Bebidas', '🧽 Limpeza', '🧴 Higiene', '💊 Suplementos', '📦 Outros'];
 const OUTROS = CATS[CATS.length - 1];
 
 // Palavras-chave por categoria. A primeira regra que casar vence, por isso as mais específicas vêm antes.
 const CAT_RULES = [
+  [9, 'whey,creatina,glutamina,suplemento,proteina,protein,bcaa,vitamina,multivitaminico,omega 3,omega-3,colageno,magnesio,zinco,pre-treino,pre treino,albumina,hipercalorico,termogenico,beta-alanina,cafeina em capsula,melatonina'],
   [7, 'agua sanitaria,amaciante,desinfetante,detergente,esponja,sabao,saco de lixo,sacos de lixo,papel aluminio,papel toalha,guardanapo,alcool,vassoura,rodo,multiuso,limpador,lustra moveis,cloro,filme pvc,palha de aco,carvao,inseticida,pano'],
   [8, 'papel higienico,algodao,condicionador,desodorante,escova de dente,fio dental,fralda,pasta de dente,creme dental,sabonete,shampoo,xampu,absorvente,cotonete,lenco,barbeador,aparelho de barbear,protetor solar,hidratante,enxaguante'],
   [5, 'sorvete,congelado,congelada,hamburguer,lasanha,pizza,nuggets,batata frita,polpa,acai,pao de queijo,picole,gelo'],
