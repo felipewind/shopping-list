@@ -33,10 +33,12 @@ async function start() {
   const auth = initializeAuth(fb, { persistence: [indexedDBLocalPersistence, browserLocalPersistence], popupRedirectResolver: browserPopupRedirectResolver });
   const db = fs.initializeFirestore(fb, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) });
 
+  const { initCompras } = await import('./compras.js');
   let user = null, email = '', isAdmin = false, authorized = false, authReady = false;
   let casas = [], casaId = null, casaLoaded = false, allow = [];
   let unsubs = [], casaUnsubs = [], itemUnsubs = {}, gmeta = {}, gitems = {}, last = { groups: [] };
 
+  const compras = initCompras({ fs, db, fb, cdn: CDN, app, fail: e => fail(e), email: () => email, casa: () => casa(), casaId: () => casaId });
   $('#accountBtn').classList.remove('hidden'); $('#accountBtn').textContent = '⏳';
   $('#accountBtn').onclick = () => { render(); $('#acctDlg').showModal(); };
 
@@ -88,13 +90,13 @@ async function start() {
 
   function stopCasa() {
     casaUnsubs.forEach(u => u()); Object.values(itemUnsubs).forEach(u => u());
-    casaUnsubs = []; itemUnsubs = {}; gmeta = {}; gitems = {}; last = { groups: [] }; casaId = null;
+    casaUnsubs = []; itemUnsubs = {}; gmeta = {}; gitems = {}; last = { groups: [] }; casaId = null; compras.onCasa(null);
   }
   function stopAll() { stopCasa(); unsubs.forEach(u => u()); unsubs = []; casas = []; allow = []; casaLoaded = false; }
 
   function selectCasa(id) {
     stopCasa(); casaId = id; localStorage.setItem(CASA_KEY, id);
-    const c = casa();
+    const c = casa(); compras.onCasa(id);
     app.use(store, '🏠 ' + (c ? c.nome : 'Casa')); app.setData({ groups: [] }); app.setProducts(c && c.produtos); app.setCats(c && c.categorias);
     casaUnsubs.push(onSnapshot(collection(db, 'casas', id, 'grupos'), snap => {
       const seen = new Set();

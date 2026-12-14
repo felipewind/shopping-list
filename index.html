@@ -25,6 +25,11 @@
       <input id="groupName" placeholder="Novo grupo (ex: Mercado, Farmácia)" autocomplete="off" required>
       <button class="primary">+ Criar</button>
     </form>
+    <div id="comprasBar" class="toolbar hidden">
+      <button id="compraBtn">📷 Registrar compra</button>
+      <button id="histBtn">🧾 Compras</button>
+    </div>
+    <input id="compraFoto" type="file" accept="image/*" multiple hidden>
     <ul id="groups" class="cards"></ul>
     <p id="noGroups" class="empty">Nenhum grupo ainda. Crie um acima 👆</p>
   </section>
@@ -90,6 +95,23 @@
   <form method="dialog">
     <h2>Conta</h2>
     <div id="acctBody"></div>
+    <div class="actions"><button value="ok" class="primary">Fechar</button></div>
+  </form>
+</dialog>
+
+<!-- Registrar compra (foto do cupom) -->
+<dialog id="compraDlg">
+  <form method="dialog">
+    <h2>Registrar compra</h2>
+    <div id="compraBody"></div>
+  </form>
+</dialog>
+
+<!-- Histórico de compras -->
+<dialog id="histDlg">
+  <form method="dialog">
+    <h2>Compras</h2>
+    <div id="histBody"></div>
     <div class="actions"><button value="ok" class="primary">Fechar</button></div>
   </form>
 </dialog>

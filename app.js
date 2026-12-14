@@ -19,6 +19,12 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const grp = () => data.groups.find(g => g.id === current);
 const catOf = name => cats[norm(name)] || guessCat(name);
+// último preço pago por produto (vem de compras.js); chave sem pontuação para o Firestore
+const pkey = s => norm(s || '').replace(/[^a-z0-9]+/g, ' ').trim();
+let prices = {};
+const priceOf = name => prices[pkey(name)];
+const priceTxt = p => 'R$ ' + (+p.preco).toFixed(2).replace('.', ',') + (/kg/i.test(p.unidade) ? '/kg' : '');
+const priceTitle = p => `${priceTxt(p)} em ${p.mercado}, ${p.data.slice(8, 10)}/${p.data.slice(5, 7)}`;
 
 function toast(msg) {
   const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
@@ -91,7 +97,7 @@ function itemLi(g, it, cat) {
   const li = document.createElement('li'); li.dataset.id = it.id; li.dataset.cat = it.done ? '' : cat;
   if (it.done) li.className = 'done';
   li.innerHTML = `${it.done ? '' : '<span class="grip" title="Arraste para reordenar">⠿</span>'}<input type="checkbox" ${it.done ? 'checked' : ''}><span class="name">${esc(it.name)}</span>
-    <span class="q" title="Editar quantidade">${esc(it.qty || '')}</span><button class="del" title="Remover">✕</button>`;
+    ${priceOf(it.name) ? `<small class="price" title="${esc(priceTitle(priceOf(it.name)))}">${priceTxt(priceOf(it.name))}</small>` : ''}<span class="q" title="Editar quantidade">${esc(it.qty || '')}</span><button class="del" title="Remover">✕</button>`;
   li.querySelector('input').onchange = () => { it.done = !it.done; save(); renderItems(); };
   li.querySelector('.name').onclick = () => { it.done = !it.done; save(); renderItems(); };
   li.querySelector('.q').onclick = () => { const q = prompt(`Quantidade de ${it.name}:`, it.qty || ''); if (q !== null) { it.qty = q.trim(); save(); renderItems(); } };
@@ -181,12 +187,12 @@ $('#itemName').oninput = () => {
   const list = products.filter(p => norm(p).includes(q))
     .sort((a, b) => norm(b).startsWith(q) - norm(a).startsWith(q) || a.localeCompare(b)).slice(0, 8);
   if (!list.length) return hideSuggest();
-  ul.innerHTML = list.map(p => `<li>${esc(p)}</li>`).join(''); sel = -1;
+  ul.innerHTML = list.map(p => `<li data-p="${esc(p)}">${esc(p)}${priceOf(p) ? ` <small class="muted">${esc(priceTitle(priceOf(p)))}</small>` : ''}</li>`).join(''); sel = -1;
   ul.classList.remove('hidden');
 };
 $('#suggest').onmousedown = e => {
   const li = e.target.closest('li'); if (!li) return;
-  e.preventDefault(); $('#itemName').value = li.textContent; hideSuggest(); $('#itemQty').focus();
+  e.preventDefault(); $('#itemName').value = li.dataset.p; hideSuggest(); $('#itemQty').focus();
 };
 $('#itemName').onkeydown = e => {
   const lis = [...$('#suggest').children]; if ($('#suggest').classList.contains('hidden') || !lis.length) return;
@@ -194,7 +200,7 @@ $('#itemName').onkeydown = e => {
     e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + lis.length) % lis.length;
     lis.forEach((l, i) => l.classList.toggle('on', i === sel));
   } else if (e.key === 'Enter' && sel >= 0) {
-    e.preventDefault(); $('#itemName').value = lis[sel].textContent; hideSuggest(); $('#itemQty').focus();
+    e.preventDefault(); $('#itemName').value = lis[sel].dataset.p; hideSuggest(); $('#itemQty').focus();
   } else if (e.key === 'Escape') hideSuggest();
 };
 $('#itemName').onblur = () => setTimeout(hideSuggest, 150);
@@ -256,7 +262,9 @@ window.app = {
   setData(d) { data = d; refresh(); },
   setCats(c) { cats = c || {}; if (current) renderItems(); },
   setProducts(p) { products = p && p.length ? p : [...DEFAULT_PRODUCTS]; if ($('#prodDlg').open) renderProd(); },
-  toast,
+  toast, learn, pkey,
+  get products() { return products; },
+  setPrices(p) { prices = p || {}; if (current) renderItems(); },
   openHash() { const id = location.hash.slice(1); if (id && !current && data.groups.some(g => g.id === id)) openGroup(id); },
 };
 

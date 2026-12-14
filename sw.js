@@ -1,7 +1,7 @@
 // Service worker: app funciona offline. A versão (version.js) renova o cache.
 importScripts('version.js');
 const CACHE = 'compras-' + APP_VERSION;
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'version.js', 'products.js', 'categories.js', 'firebase.js',
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'version.js', 'products.js', 'categories.js', 'firebase.js', 'compras.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {

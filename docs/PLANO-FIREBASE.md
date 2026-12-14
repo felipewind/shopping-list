@@ -105,3 +105,11 @@ Plano gratuito (Spark) é suficiente para esse uso.
 
 - APK via Bubblewrap/PWABuilder (TWA) e talvez Play Store (precisa `assetlinks.json` no domínio).
 - Cadastro aberto ou "convite para uma casa já concede acesso" (trocar a checagem de allowlist nas regras).
+
+## Compras (foto do cupom) — v0.2.0
+
+- Botão "📷 Registrar compra" (só logado numa casa). Fotos reduzidas no aparelho e enviadas ao Gemini (`gemini-3.8-flash`) via Firebase AI Logic (`compras.js`). A foto não é guardada; o CPF não é pedido nem gravado.
+- Conferência: mercado, data, total, forma (Débito/Crédito/Alimentação, sugerida pelo cupom), de quem (membro da casa), e cada item ligado a um produto do catálogo.
+- Dados: `casas/{id}/compras/{chave de 44 dígitos ou auto}`, `casas/{id}/meta/aliases` { m: {nomeCupom → produto} }, `casas/{id}/meta/precos` { m: {produto → preço, unidade, mercado, data} }.
+- As regras atuais já cobrem (subcoleções da casa: só membros).
+- Console: Firebase AI Logic → Começar → Gemini Developer API. Opcional: App Check (reCAPTCHA) para só o site chamar a IA.
