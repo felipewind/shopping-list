@@ -64,8 +64,8 @@
 <dialog id="importDlg">
   <form method="dialog">
     <h2>Importar lista</h2>
-    <p class="muted">Cole o texto (ex: do WhatsApp). Cada linha vira um item. Quantidades como "2 ovos", "banana x6" ou "leite - 3" são reconhecidas.</p>
-    <textarea id="importText" rows="10" placeholder="ovos 12&#10;banana&#10;2 abacates"></textarea>
+    <div class="body"><p class="muted">Cole o texto (ex: do WhatsApp). Cada linha vira um item. Quantidades como "2 ovos", "banana x6" ou "leite - 3" são reconhecidas.</p>
+    <textarea id="importText" rows="10" placeholder="ovos 12&#10;banana&#10;2 abacates"></textarea></div>
     <div class="actions">
       <button value="cancel">Cancelar</button>
       <button id="importOk" value="ok" class="primary">Importar</button>
@@ -77,13 +77,13 @@
 <dialog id="prodDlg">
   <form method="dialog">
     <h2>Produtos comuns</h2>
-    <p class="muted">Usados no autocompletar. Itens que você adiciona entram aqui automaticamente. Toque no nome para mudar a categoria.</p>
+    <div class="body"><p class="muted">Usados no autocompletar. Itens que você adiciona entram aqui automaticamente. Toque no nome para mudar a categoria.</p>
     <div class="row">
       <input id="prodNew" placeholder="Novo produto" autocomplete="off">
       <button id="prodAdd" type="button" class="primary">+</button>
     </div>
     <input id="prodFilter" placeholder="🔍 Filtrar..." autocomplete="off">
-    <ul id="prodList" class="prodlist"></ul>
+    <ul id="prodList" class="prodlist"></ul></div>
     <div class="actions">
       <small id="appVersion" class="muted" style="margin-right:auto;align-self:center"></small>
       <button id="prodReset" type="button">Restaurar padrão</button>
@@ -96,7 +96,7 @@
 <dialog id="acctDlg">
   <form method="dialog">
     <h2>Conta</h2>
-    <div id="acctBody"></div>
+    <div id="acctBody" class="body"></div>
     <div class="actions"><button value="ok" class="primary">Fechar</button></div>
   </form>
 </dialog>
@@ -105,7 +105,7 @@
 <dialog id="compraDlg">
   <form method="dialog">
     <h2>Registrar compra</h2>
-    <div id="compraBody"></div>
+    <div id="compraBody" class="body"></div>
   </form>
 </dialog>
 

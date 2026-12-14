@@ -157,7 +157,7 @@ NÃO inclua CPF, endereço nem dados do consumidor. Números com ponto decimal.`
           <input data-i="total" inputmode="decimal" value="${i.total.toFixed(2)}"></div></li>`).join('')}</ul>
       <datalist id="compraProd">${app.products.map(p => `<option value="${esc(p)}">`).join('')}</datalist>
       <div class="btns"><button type="button" data-act="addItem">+ Item</button></div>
-      <div class="btns"><button type="button" data-act="cancel">Cancelar</button><button type="button" class="primary" data-act="salvar">Salvar compra</button></div>`;
+      <div class="btns foot"><button type="button" data-act="cancel">Cancelar</button><button type="button" class="primary" data-act="salvar">Salvar compra</button></div>`;
   }
   const TXT = ['produto', 'nomeCupom', 'unidade'];
   $('#compraBody').oninput = e => {
