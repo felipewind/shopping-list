@@ -123,4 +123,4 @@ Plano gratuito (Spark) é suficiente para esse uso.
 ## Casa → Grupo (0.4.0, 2026-12-14)
 - "Casa" virou "Grupo" na tela e no banco; os antigos "grupos" (Mercado, Farmácia...) viraram "listas".
 - Novo caminho: `grupos/{id}` com `listas/{id}/itens`, `compras`, `meta`. Em `meta/recorrentes`, o campo `grupo` virou `lista`.
-- Migração feita e conferida em 2026-12-14 (0.4.0); código de migração e regra de `casas` removidos na 0.4.1.
+- Migração feita e conferida em 2026-12-14 (0.4.0); código de migração e regra de `casas` removidos na 0.4.2.
