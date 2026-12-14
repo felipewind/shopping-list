@@ -1,4 +1,4 @@
-// Login Google + listas compartilhadas (Casas) via Firebase.
+// Login Google + listas compartilhadas (Grupos) via Firebase.
 // Sem firebaseConfig preenchido, o app continua só no modo local.
 const V = '13.5.0', CDN = `https://www.gstatic.com/firebasejs/${V}/`;
 
@@ -12,7 +12,7 @@ const firebaseConfig = {
   appId: '1:779516441796:web:c2b23b70213f80c7dd0591',
 };
 const ADMIN_EMAIL = 'felipewind@gmail.com';
-const CASA_KEY = 'compras.casa', MIG_KEY = 'compras.migrado', AUTH_KEY = 'compras.autorizado.';
+const GRUPO_KEY = 'compras.grupo', MIG_KEY = 'compras.migrado', AUTH_KEY = 'compras.autorizado.';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -35,26 +35,28 @@ async function start() {
 
   const { initCompras } = await import('./compras.js');
   let user = null, email = '', isAdmin = false, authorized = false, authReady = false;
-  let casas = [], casaId = null, casaLoaded = false, allow = [];
-  let unsubs = [], casaUnsubs = [], itemUnsubs = {}, gmeta = {}, gitems = {}, last = { groups: [] };
+  let grupos = [], grupoId = null, grupoLoaded = false, allow = [];
+  let unsubs = [], grupoUnsubs = [], itemUnsubs = {}, gmeta = {}, gitems = {}, last = { groups: [] };
 
-  const compras = initCompras({ fs, db, fb, cdn: CDN, app, fail: e => fail(e), email: () => email, casa: () => casa(), casaId: () => casaId });
+  const compras = initCompras({ fs, db, fb, cdn: CDN, app, fail: e => fail(e), email: () => email, grupo: () => grupo(), grupoId: () => grupoId });
   $('#accountBtn').classList.remove('hidden'); $('#accountBtn').textContent = '⏳';
   $('#accountBtn').onclick = () => { render(); $('#acctDlg').showModal(); };
 
   const clone = o => JSON.parse(JSON.stringify(o));
-  const casa = () => casas.find(c => c.id === casaId);
-  const gref = gid => doc(db, 'casas', casaId, 'grupos', gid);
-  const iref = (gid, iid) => doc(db, 'casas', casaId, 'grupos', gid, 'itens', iid);
+  const grupo = () => grupos.find(c => c.id === grupoId);
+  const gref = gid => doc(db, 'grupos', grupoId, 'listas', gid);
+  const iref = (gid, iid) => doc(db, 'grupos', grupoId, 'listas', gid, 'itens', iid);
   const fail = e => { console.error(e); app.toast('Erro: ' + (e.code || e.message)); };
 
   // Executa operações em lotes (limite do Firestore: 500 por lote)
-  function commit(ops) {
+  function commit(ops, quiet) {
+    const ps = [];
     for (let i = 0; i < ops.length; i += 450) {
       const b = writeBatch(db);
       ops.slice(i, i + 450).forEach(([op, ref, val]) => op === 'del' ? b.delete(ref) : b.set(ref, val, { merge: true }));
-      b.commit().catch(fail);
+      ps.push(quiet ? b.commit() : b.commit().catch(fail));
     }
+    return Promise.all(ps);
   }
   const itemDoc = (it, ordem) => ({ nome: it.name, qtd: it.qty || '', feito: !!it.done, ordem, por: email });
 
@@ -75,8 +77,8 @@ async function start() {
       for (const o of old.values()) { o.items.forEach(i => ops.push(['del', iref(o.id, i.id)])); ops.push(['del', gref(o.id)]); }
       last = clone(d); commit(ops);
     },
-    saveProd(p) { updateDoc(doc(db, 'casas', casaId), { produtos: p }).catch(fail); },
-    saveCats(c) { updateDoc(doc(db, 'casas', casaId), { categorias: c }).catch(fail); },
+    saveProd(p) { updateDoc(doc(db, 'grupos', grupoId), { produtos: p }).catch(fail); },
+    saveCats(c) { updateDoc(doc(db, 'grupos', grupoId), { categorias: c }).catch(fail); },
   };
 
   function emit() {
@@ -88,21 +90,21 @@ async function start() {
     last = clone(d); app.setData(d); app.openHash();
   }
 
-  function stopCasa() {
-    casaUnsubs.forEach(u => u()); Object.values(itemUnsubs).forEach(u => u());
-    casaUnsubs = []; itemUnsubs = {}; gmeta = {}; gitems = {}; last = { groups: [] }; casaId = null; compras.onCasa(null);
+  function stopGrupo() {
+    grupoUnsubs.forEach(u => u()); Object.values(itemUnsubs).forEach(u => u());
+    grupoUnsubs = []; itemUnsubs = {}; gmeta = {}; gitems = {}; last = { groups: [] }; grupoId = null; compras.onGrupo(null);
   }
-  function stopAll() { stopCasa(); unsubs.forEach(u => u()); unsubs = []; casas = []; allow = []; casaLoaded = false; }
+  function stopAll() { stopGrupo(); unsubs.forEach(u => u()); unsubs = []; grupos = []; allow = []; grupoLoaded = false; }
 
-  function selectCasa(id) {
-    stopCasa(); casaId = id; localStorage.setItem(CASA_KEY, id);
-    const c = casa(); compras.onCasa(id);
-    app.use(store, '🏠 ' + (c ? c.nome : 'Casa')); app.setData({ groups: [] }); app.setProducts(c && c.produtos); app.setCats(c && c.categorias);
-    casaUnsubs.push(onSnapshot(collection(db, 'casas', id, 'grupos'), snap => {
+  function selectGrupo(id) {
+    stopGrupo(); grupoId = id; localStorage.setItem(GRUPO_KEY, id);
+    const c = grupo(); compras.onGrupo(id);
+    app.use(store, '👥 ' + (c ? c.nome : 'Grupo')); app.setData({ groups: [] }); app.setProducts(c && c.produtos); app.setCats(c && c.categorias);
+    grupoUnsubs.push(onSnapshot(collection(db, 'grupos', id, 'listas'), snap => {
       const seen = new Set();
       snap.docs.forEach(d => {
         seen.add(d.id); gmeta[d.id] = d.data();
-        if (!itemUnsubs[d.id]) itemUnsubs[d.id] = onSnapshot(collection(db, 'casas', id, 'grupos', d.id, 'itens'), s => {
+        if (!itemUnsubs[d.id]) itemUnsubs[d.id] = onSnapshot(collection(db, 'grupos', id, 'listas', d.id, 'itens'), s => {
           gitems[d.id] = Object.fromEntries(s.docs.map(x => { const v = x.data(); return [x.id, { id: x.id, name: v.nome, qty: v.qtd || '', done: !!v.feito, ordem: v.ordem }]; }));
           emit();
         }, fail);
@@ -113,13 +115,13 @@ async function start() {
     }, fail));
   }
 
-  function createCasa(nome) {
-    const ref = doc(collection(db, 'casas'));
+  function createGrupo(nome) {
+    const ref = doc(collection(db, 'grupos'));
     setDoc(ref, { nome, ownerEmail: email, membros: [email], createdAt: serverTimestamp() }).catch(fail);
     return ref.id;
   }
 
-  // Copia as listas do localStorage para a casa atual (mesmos ids: copiar de novo não duplica)
+  // Copia as listas do localStorage para o grupo atual (mesmos ids: copiar de novo não duplica)
   function migrate() {
     const local = app.loadLocal(), ops = [];
     local.groups.forEach(g => {
@@ -130,9 +132,34 @@ async function start() {
     app.toast(`${local.groups.length} lista(s) copiada(s)`);
   }
   function offerMigration() {
-    if (localStorage.getItem(MIG_KEY) || !casaId) return;
+    if (localStorage.getItem(MIG_KEY) || !grupoId) return;
     const n = app.loadLocal().groups.length; localStorage.setItem(MIG_KEY, '1');
-    if (n && confirm(`Copiar suas ${n} lista(s) deste aparelho para a casa "${casa()?.nome}"?`)) migrate();
+    if (n && confirm(`Copiar suas ${n} lista(s) deste aparelho para o grupo "${grupo()?.nome}"?`)) migrate();
+  }
+
+  // Migração única: copia casas/{id} (e listas, itens, compras, meta) para grupos/{id}, com o mesmo id.
+  // A casa antiga fica intacta (só ganha migrado: true) até ser conferida e apagada.
+  async function migrarCasas() {
+    const get = fs.getDocsFromServer, g = (...p) => doc(db, 'grupos', ...p), all = async (...p) => (await get(collection(db, 'casas', ...p))).docs;
+    const casas = (await get(query(collection(db, 'casas'), where('membros', 'array-contains', email)))).docs;
+    for (const c of casas) {
+      const { migrado, ...dados } = c.data(), id = c.id; if (migrado) continue;
+      await setDoc(g(id), dados, { merge: true });
+      const ops = [];
+      for (const l of await all(id, 'grupos')) {
+        ops.push(['set', g(id, 'listas', l.id), l.data()]);
+        (await all(id, 'grupos', l.id, 'itens')).forEach(i => ops.push(['set', g(id, 'listas', l.id, 'itens', i.id), i.data()]));
+      }
+      (await all(id, 'compras')).forEach(x => ops.push(['set', g(id, 'compras', x.id), x.data()]));
+      (await all(id, 'meta')).forEach(x => {
+        let v = x.data();
+        if (x.id === 'recorrentes') v = { m: Object.fromEntries(Object.entries(v.m || {}).map(([k, { grupo, ...r }]) => [k, { ...r, lista: r.lista || grupo || '' }])) };
+        ops.push(['set', g(id, 'meta', x.id), v]);
+      });
+      await commit(ops, true);
+      await updateDoc(doc(db, 'casas', id), { migrado: true });
+      app.toast(`"${dados.nome}" agora é um grupo`);
+    }
   }
 
   async function checkAllowed() {
@@ -150,16 +177,18 @@ async function start() {
     authorized = await checkAllowed();
     if (!authorized) { app.use(null); app.toast('Conta sem acesso: usando modo local'); return render(); }
     $('#accountBtn').textContent = '☁️';
-    unsubs.push(onSnapshot(query(collection(db, 'casas'), where('membros', 'array-contains', email)), snap => {
-      casas = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.nome.localeCompare(b.nome));
-      casaLoaded = true;
-      if (!casas.length) {
-        if (!snap.metadata.fromCache) selectCasa(createCasa('Minha casa'));
+    let migOk = true;
+    try { await migrarCasas(); } catch (e) { migOk = false; console.error('migração', e); }
+    unsubs.push(onSnapshot(query(collection(db, 'grupos'), where('membros', 'array-contains', email)), snap => {
+      grupos = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.nome.localeCompare(b.nome));
+      grupoLoaded = true;
+      if (!grupos.length) {
+        if (!snap.metadata.fromCache && migOk) selectGrupo(createGrupo('Meu grupo'));
         return render();
       }
-      const c = casa() || casas.find(x => x.id === localStorage.getItem(CASA_KEY)) || casas[0];
-      if (c.id !== casaId) selectCasa(c.id);
-      else { app.use(store, '🏠 ' + c.nome); app.setProducts(c.produtos); app.setCats(c.categorias); }
+      const c = grupo() || grupos.find(x => x.id === (localStorage.getItem(GRUPO_KEY) || localStorage.getItem('compras.casa'))) || grupos[0];
+      if (c.id !== grupoId) selectGrupo(c.id);
+      else { app.use(store, '👥 ' + c.nome); app.setProducts(c.produtos); app.setCats(c.categorias); }
       render();
     }, fail));
     if (isAdmin) unsubs.push(onSnapshot(collection(db, 'allowlist'), s => { allow = s.docs.map(d => d.id).sort(); render(); }, fail));
@@ -172,7 +201,7 @@ async function start() {
     if (a && a.tagName === 'INPUT' && body.contains(a) && a.value) return; // não apaga o que está sendo digitado
     if (!authReady) { body.innerHTML = '<p class="muted">Conectando...</p>' + ver(); return; }
     if (!user) {
-      body.innerHTML = `<p class="muted">Entre com Google para compartilhar listas com sua casa. Sem login, as listas ficam só neste aparelho.</p>
+      body.innerHTML = `<p class="muted">Entre com Google para compartilhar listas com seu grupo. Sem login, as listas ficam só neste aparelho.</p>
         <button type="button" class="primary" data-act="login">Entrar com Google</button>` + ver();
       return;
     }
@@ -180,19 +209,19 @@ async function start() {
     if (!authorized) {
       h += `<p class="muted">Sua conta ainda não foi autorizada pelo administrador. Você está no modo local (só neste aparelho).</p>`;
     } else {
-      const c = casa(), owner = c && c.ownerEmail === email;
-      h += `<h3>Casa</h3>`;
-      if (c) h += `<select data-act="casa">${casas.map(x => `<option value="${x.id}" ${x.id === casaId ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select>`;
-      else h += `<p class="muted">${casaLoaded ? 'Criando sua casa...' : 'Carregando...'}</p>`;
-      h += `<div class="btns"><button type="button" data-act="newCasa">+ Nova casa</button>`;
-      if (c) h += `<button type="button" data-act="renCasa">✏️ Renomear</button>` +
-        (owner ? `<button type="button" class="danger" data-act="delCasa">🗑️ Excluir</button>` : `<button type="button" class="danger" data-act="leaveCasa">Sair da casa</button>`);
+      const c = grupo(), owner = c && c.ownerEmail === email;
+      h += `<h3>Grupo</h3>`;
+      if (c) h += `<select data-act="grupo">${grupos.map(x => `<option value="${x.id}" ${x.id === grupoId ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select>`;
+      else h += `<p class="muted">${grupoLoaded ? 'Criando seu grupo...' : 'Carregando...'}</p>`;
+      h += `<div class="btns"><button type="button" data-act="newGrupo">+ Novo grupo</button>`;
+      if (c) h += `<button type="button" data-act="renGrupo">✏️ Renomear</button>` +
+        (owner ? `<button type="button" class="danger" data-act="delGrupo">🗑️ Excluir</button>` : `<button type="button" class="danger" data-act="leaveGrupo">Sair do grupo</button>`);
       h += `</div>`;
       if (c) {
         h += `<h3>Membros</h3><ul class="prodlist">${c.membros.map(m => `<li><span>${esc(m)}${m === c.ownerEmail ? ' (dono)' : ''}</span>${m !== c.ownerEmail ? `<button type="button" class="del" data-act="rmMembro" data-e="${esc(m)}">✕</button>` : ''}</li>`).join('')}</ul>
           <div class="row" style="margin-top:8px"><input id="novoMembro" type="email" placeholder="email@gmail.com" autocomplete="off"><button type="button" class="primary" data-act="addMembro">Convidar</button></div>
           <p class="muted">A pessoa também precisa estar autorizada pelo administrador.</p>`;
-        if (app.loadLocal().groups.length) h += `<div class="btns"><button type="button" data-act="migrar">📥 Copiar listas deste aparelho para a casa</button></div>`;
+        if (app.loadLocal().groups.length) h += `<div class="btns"><button type="button" data-act="migrar">📥 Copiar listas deste aparelho para o grupo</button></div>`;
       }
       if (isAdmin) {
         h += `<h3>Usuários autorizados</h3><ul class="prodlist">${allow.map(e => `<li><span>${esc(e)}</span><button type="button" class="del" data-act="rmUser" data-e="${esc(e)}">✕</button></li>`).join('') || '<li><span class="muted">Ninguém além de você</span></li>'}</ul>
@@ -204,28 +233,28 @@ async function start() {
   }
 
   const val = id => { const i = $(id), v = i.value.trim().toLowerCase(); i.value = ''; return /^\S+@\S+\.\S+$/.test(v) ? v : (v && app.toast('E-mail inválido'), ''); };
-  const casaRef = () => doc(db, 'casas', casaId);
+  const grupoRef = () => doc(db, 'grupos', grupoId);
 
-  $('#acctBody').onchange = e => { if (e.target.dataset.act === 'casa') { selectCasa(e.target.value); render(); } };
+  $('#acctBody').onchange = e => { if (e.target.dataset.act === 'grupo') { selectGrupo(e.target.value); render(); } };
   $('#acctBody').onclick = async e => {
     const b = e.target.closest('[data-act]'); if (!b || b.tagName === 'SELECT') return;
-    const c = casa();
+    const c = grupo();
     switch (b.dataset.act) {
       case 'login':
         try { await signInWithPopup(auth, new GoogleAuthProvider()); }
         catch (err) { if (err.code === 'auth/popup-blocked') signInWithRedirect(auth, new GoogleAuthProvider()); else if (err.code !== 'auth/popup-closed-by-user') fail(err); }
         break;
       case 'logout': if (confirm('Sair da conta? As listas locais deste aparelho voltam a aparecer.')) signOut(auth); break;
-      case 'newCasa': { const n = prompt('Nome da nova casa:'); if (n && n.trim()) { selectCasa(createCasa(n.trim())); } break; }
-      case 'renCasa': { const n = prompt('Novo nome da casa:', c.nome); if (n && n.trim()) updateDoc(casaRef(), { nome: n.trim() }).catch(fail); break; }
-      case 'delCasa':
-        if (prompt(`Para excluir a casa "${c.nome}" e todas as listas dela, digite o nome da casa:`) !== c.nome) break;
+      case 'newGrupo': { const n = prompt('Nome da novo grupo:'); if (n && n.trim()) { selectGrupo(createGrupo(n.trim())); } break; }
+      case 'renGrupo': { const n = prompt('Novo nome do grupo:', c.nome); if (n && n.trim()) updateDoc(grupoRef(), { nome: n.trim() }).catch(fail); break; }
+      case 'delGrupo':
+        if (prompt(`Para excluir o grupo "${c.nome}" e todas as listas dele, digite o nome do grupo:`) !== c.nome) break;
         { const ops = []; last.groups.forEach(g => { g.items.forEach(i => ops.push(['del', iref(g.id, i.id)])); ops.push(['del', gref(g.id)]); });
-          ops.push(['del', casaRef()]); commit(ops); stopCasa(); localStorage.removeItem(CASA_KEY); }
+          ops.push(['del', grupoRef()]); commit(ops); stopGrupo(); localStorage.removeItem(GRUPO_KEY); }
         break;
-      case 'leaveCasa': if (confirm(`Sair da casa "${c.nome}"?`)) { updateDoc(casaRef(), { membros: arrayRemove(email) }).catch(fail); stopCasa(); } break;
-      case 'addMembro': { const m = val('#novoMembro'); if (m) updateDoc(casaRef(), { membros: arrayUnion(m) }).catch(fail); break; }
-      case 'rmMembro': if (confirm(`Remover ${b.dataset.e} da casa?`)) updateDoc(casaRef(), { membros: arrayRemove(b.dataset.e) }).catch(fail); break;
+      case 'leaveGrupo': if (confirm(`Sair do grupo "${c.nome}"?`)) { updateDoc(grupoRef(), { membros: arrayRemove(email) }).catch(fail); stopGrupo(); } break;
+      case 'addMembro': { const m = val('#novoMembro'); if (m) updateDoc(grupoRef(), { membros: arrayUnion(m) }).catch(fail); break; }
+      case 'rmMembro': if (confirm(`Remover ${b.dataset.e} do grupo?`)) updateDoc(grupoRef(), { membros: arrayRemove(b.dataset.e) }).catch(fail); break;
       case 'migrar': if (confirm(`Copiar as listas deste aparelho para "${c.nome}"?`)) migrate(); break;
       case 'addUser': { const m = val('#novoUser'); if (m) setDoc(doc(db, 'allowlist', m), { addedAt: serverTimestamp(), addedBy: email }).catch(fail); break; }
       case 'rmUser': if (confirm(`Remover o acesso de ${b.dataset.e}?`)) deleteDoc(doc(db, 'allowlist', b.dataset.e)).catch(fail); break;

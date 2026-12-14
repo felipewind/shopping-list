@@ -7,7 +7,7 @@ let products = loadLocalProd();
 const loadLocalCats = () => JSON.parse(localStorage.getItem(CKEY) || '{}');
 let cats = loadLocalCats(); // categoria escolhida pelo usuário, por produto (nome normalizado)
 let current = null;
-let cloud = null; // definido por firebase.js quando o usuário está numa casa
+let cloud = null; // definido por firebase.js quando o usuário está num grupo
 let homeTitle = '🛒 Minhas Listas';
 
 const save = () => cloud ? cloud.save(data) : localStorage.setItem(KEY, JSON.stringify(data));
@@ -36,7 +36,7 @@ function learn(name) {
   products.push(cap(name)); saveProd(); return true;
 }
 
-/* ---------- Grupos ---------- */
+/* ---------- Listas ---------- */
 function renderGroups() {
   const ul = $('#groups'); ul.innerHTML = '';
   data.groups.forEach(g => {
@@ -46,7 +46,7 @@ function renderGroups() {
       <button class="edit" title="Renomear">✏️</button><button class="del" title="Excluir">🗑️</button>`;
     li.onclick = e => {
       if (e.target.closest('.del')) {
-        if (confirm(`Excluir o grupo "${g.name}"?`)) { data.groups = data.groups.filter(x => x !== g); save(); renderGroups(); }
+        if (confirm(`Excluir a lista "${g.name}"?`)) { data.groups = data.groups.filter(x => x !== g); save(); renderGroups(); }
       } else if (e.target.closest('.edit')) {
         const n = prompt('Novo nome:', g.name); if (n && n.trim()) { g.name = n.trim(); save(); renderGroups(); }
       } else openGroup(g.id);

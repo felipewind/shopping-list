@@ -1,6 +1,6 @@
-// Compras: lê o cupom (foto) ou o pedido online (print/PDF) com Gemini (Firebase AI Logic), confere e grava na casa.
+// Compras: lê o cupom (foto) ou o pedido online (print/PDF) com Gemini (Firebase AI Logic), confere e grava no grupo.
 // O arquivo não é guardado e o CPF não é lido.
-// Dados: casas/{id}/compras, casas/{id}/meta/{aliases, precos, recorrentes}.
+// Dados: grupos/{id}/compras, grupos/{id}/meta/{aliases, precos, recorrentes}.
 import { renderAnalise } from './analise.js';
 
 const MODEL = 'gemini-3.8-flash';
@@ -18,16 +18,16 @@ const addDias = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slic
 const diasAte = d => Math.round((Date.parse(d) - Date.parse(hoje())) / 864e5);
 const formaTxt = f => f === 'Outro' ? 'PIX/Outro' : f;
 
-// d = { fs, db, fb, cdn, app, email(), casa(), casaId(), fail, read? (para testes) }
+// d = { fs, db, fb, cdn, app, email(), grupo(), grupoId(), fail, read? (para testes) }
 export function initCompras(d) {
   const { fs, db, app } = d;
   const { doc, collection, onSnapshot, getDoc, getDocs, setDoc, deleteDoc, query, orderBy, limit, serverTimestamp, deleteField } = fs;
   const key = app.pkey;
   let aliases = {}, precos = {}, recs = {}, unsubs = [], fotos = [], compra = null, model = null;
-  const meta = nome => doc(db, 'casas', d.casaId(), 'meta', nome);
+  const meta = nome => doc(db, 'grupos', d.grupoId(), 'meta', nome);
 
-  /* ---------- Casa ativa ---------- */
-  function onCasa(id) {
+  /* ---------- Grupo ativo ---------- */
+  function onGrupo(id) {
     unsubs.forEach(u => u()); unsubs = []; aliases = {}; precos = {}; recs = {}; app.setPrices({});
     $('#comprasBar').classList.toggle('hidden', !id); $('#recBox').innerHTML = '';
     if (!id) return;
@@ -117,7 +117,7 @@ NÃO inclua CPF, endereço nem dados do consumidor. Números com ponto decimal.`
     }
   }
 
-  // Aplica o dicionário da casa e alinha os nomes com o catálogo
+  // Aplica o dicionário do grupo e alinha os nomes com o catálogo
   const novoItem = () => ({ nomeCupom: '', qtd: 1, unidade: 'UN', precoUnit: 0, total: 0, produto: '' });
   function prepare(r) {
     const cat = new Map(app.products.map(p => [key(p), p]));
@@ -135,7 +135,7 @@ NÃO inclua CPF, endereço nem dados do consumidor. Números com ponto decimal.`
   /* ---------- Conferência ---------- */
   const seg = (attr, opts, cur, txt = x => x) => `<div class="seg">${opts.map(f => `<button type="button" data-${attr}="${f}" class="${f === cur ? 'on' : ''}">${txt(f)}</button>`).join('')}</div>`;
   function renderForm() {
-    const c = compra, membros = d.casa()?.membros || [d.email()];
+    const c = compra, membros = d.grupo()?.membros || [d.email()];
     const soma = c.itens.reduce((s, i) => s + i.total, 0), diff = c.itens.length && c.total > 0 && Math.abs(soma - c.total) > 0.05;
     $('#compraBody').innerHTML = `
       ${seg('canal', CANAIS, c.canal, x => x === 'Loja' ? '🏪 Loja' : '🌐 Internet')}
@@ -186,14 +186,14 @@ NÃO inclua CPF, endereço nem dados do consumidor. Números com ponto decimal.`
   };
 
   async function salvar() {
-    const c = compra, casaId = d.casaId();
+    const c = compra, grupoId = d.grupoId();
     if (!c.forma) return app.toast('Escolha a forma de pagamento');
     if (!c.mercado.trim()) return app.toast('Informe o mercado ou a loja');
     c.itens = c.itens.filter(i => i.nomeCupom.trim() || i.produto.trim());
     c.itens.forEach(i => { i.produto = i.produto.trim(); i.nomeCupom = i.nomeCupom.trim() || i.produto; });
     if (!c.total) c.total = +c.itens.reduce((s, i) => s + i.total, 0).toFixed(2);
     if (c.canal !== 'Internet') c.entrega = '';
-    const ref = c.chave.length === 44 ? doc(db, 'casas', casaId, 'compras', c.chave) : doc(collection(db, 'casas', casaId, 'compras'));
+    const ref = c.chave.length === 44 ? doc(db, 'grupos', grupoId, 'compras', c.chave) : doc(collection(db, 'grupos', grupoId, 'compras'));
     try {
       if (c.chave.length === 44 && (await getDoc(ref)).exists() && !confirm('Este cupom já foi registrado. Substituir?')) return;
     } catch { /* offline: grava assim mesmo */ }
@@ -218,12 +218,12 @@ NÃO inclua CPF, endereço nem dados do consumidor. Números com ponto decimal.`
     if (dlg === '#histDlg') $('#histTitle').textContent = titulo;
     const body = $(dlg + ' .body'); body.innerHTML = '<p class="muted">Carregando...</p>';
     if (!$(dlg).open) $(dlg).showModal();
-    const s = await getDocs(query(collection(db, 'casas', d.casaId(), 'compras'), orderBy('data', 'desc'), limit(1000)));
+    const s = await getDocs(query(collection(db, 'grupos', d.grupoId(), 'compras'), orderBy('data', 'desc'), limit(1000)));
     hist = s.docs.map(x => ({ id: x.id, ...x.data() }));
   }
   $('#histBtn').onclick = () => loadHist('Compras').then(renderHist, d.fail);
   $('#anaBtn').onclick = () => loadHist('', '#anaDlg').then(() =>
-    renderAnalise($('#anaBody'), hist, { catOf: app.catOf, membros: d.casa()?.membros || [], quemNome, formaTxt }), d.fail);
+    renderAnalise($('#anaBody'), hist, { catOf: app.catOf, membros: d.grupo()?.membros || [], quemNome, formaTxt }), d.fail);
 
   function renderHist() {
     if (!hist.length) { $('#histBody').innerHTML = '<p class="muted">Nenhuma compra registrada ainda.</p>'; return; }
@@ -241,7 +241,7 @@ NÃO inclua CPF, endereço nem dados do consumidor. Números com ponto decimal.`
     const name = prodAtual, k = key(name), rows = [];
     hist.forEach(c => (c.itens || []).forEach(i => { if (key(i.produto) === k) rows.push({ ...i, data: c.data, mercado: c.mercado }); }));
     const r = recs[k], ult = precos[k]?.data, grupos = app.data.groups;
-    const gsel = r?.grupo || app.current || grupos[0]?.id;
+    const gsel = r?.lista || app.current || grupos[0]?.id;
     let h = `<div class="rec"><label>🔁 Comprar de novo a cada <input id="recDias" inputmode="numeric" value="${r?.dias || ''}" placeholder="—"> dias</label>
       ${grupos.length ? `<label>e pôr na lista <select id="recGrupo">${grupos.map(g => `<option value="${g.id}" ${g.id === gsel ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></label>` : ''}
       <div class="btns"><button type="button" class="primary" data-act="recSave">Salvar</button>${r ? '<button type="button" data-act="recDel">Parar</button>' : ''}</div>
@@ -260,7 +260,7 @@ NÃO inclua CPF, endereço nem dados do consumidor. Números com ponto decimal.`
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'recSave') {
       const dias = parseInt($('#recDias').value, 10); if (!(dias > 0)) return app.toast('Informe os dias');
-      const k = key(prodAtual), r = { produto: prodAtual, dias, grupo: $('#recGrupo')?.value || '', addedFor: recs[k]?.addedFor || '' };
+      const k = key(prodAtual), r = { produto: prodAtual, dias, lista: $('#recGrupo')?.value || '', addedFor: recs[k]?.addedFor || '' };
       recs[k] = r; setDoc(meta('recorrentes'), { m: { [k]: r } }, { merge: true }).catch(d.fail); renderProd(); recCheck(); return;
     }
     if (act === 'recDel') {
@@ -271,7 +271,7 @@ NÃO inclua CPF, endereço nem dados do consumidor. Números com ponto decimal.`
     const c = hist[li.dataset.k];
     if (act === 'delCompra') {
       if (!confirm(`Excluir a compra de ${brl(c.total)} em ${c.mercado}?`)) return;
-      deleteDoc(doc(db, 'casas', d.casaId(), 'compras', c.id)).catch(d.fail); hist.splice(li.dataset.k, 1); renderHist();
+      deleteDoc(doc(db, 'grupos', d.grupoId(), 'compras', c.id)).catch(d.fail); hist.splice(li.dataset.k, 1); renderHist();
     } else li.querySelector('.hdet').classList.toggle('hidden');
   };
 
@@ -283,8 +283,8 @@ NÃO inclua CPF, endereço nem dados do consumidor. Números com ponto decimal.`
       const prox = addDias(ult, r.dias), falta = diasAte(prox);
       list.push({ k, r, prox, falta });
       // faltando 3 dias ou menos: põe na lista uma vez por ciclo
-      if (falta <= 3 && r.addedFor !== ult && grupos.some(g => g.id === r.grupo)) {
-        if (app.addTo(r.grupo, r.produto)) app.toast(`🔁 ${r.produto} entrou na lista`);
+      if (falta <= 3 && r.addedFor !== ult && grupos.some(g => g.id === r.lista)) {
+        if (app.addTo(r.lista, r.produto)) app.toast(`🔁 ${r.produto} entrou na lista`);
         r.addedFor = ult; setDoc(meta('recorrentes'), { m: { [k]: { addedFor: ult } } }, { merge: true }).catch(d.fail);
       }
     }
@@ -295,5 +295,5 @@ NÃO inclua CPF, endereço nem dados do consumidor. Números com ponto decimal.`
   $('#recBox').onclick = e => { const li = e.target.closest('[data-p]'); if (li) app.priceTap(li.dataset.p); };
   app.afterData = recCheck;
 
-  return { onCasa };
+  return { onGrupo };
 }

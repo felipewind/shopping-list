@@ -19,9 +19,9 @@ Objetivo: manter o app no GitHub Pages (repo público), adicionar login com Goog
 
 ```
 allowlist/{email}                  { addedAt, addedBy }
-casas/{casaId}                     { nome, ownerEmail, membros: [emails], produtos: [nomes], createdAt }
-casas/{casaId}/grupos/{grupoId}    { nome, ordem, createdAt }
-casas/{casaId}/grupos/{grupoId}/itens/{itemId}
+grupos/{grupoId}                   { nome, ownerEmail, membros: [emails], produtos: [nomes], createdAt }
+grupos/{grupoId}/listas/{listaId}    { nome, ordem, createdAt }
+grupos/{grupoId}/listas/{listaId}/itens/{itemId}
                                    { nome, qtd, feito, ordem, updatedAt, updatedBy }
 ```
 
@@ -110,12 +110,17 @@ Plano gratuito (Spark) é suficiente para esse uso.
 
 - Botão "📷 Registrar compra" (só logado numa casa). Fotos reduzidas no aparelho e enviadas ao Gemini (`gemini-3.8-flash`) via Firebase AI Logic (`compras.js`). A foto não é guardada; o CPF não é pedido nem gravado.
 - Conferência: mercado, data, total, forma (Débito/Crédito/Alimentação, sugerida pelo cupom), de quem (membro da casa), e cada item ligado a um produto do catálogo.
-- Dados: `casas/{id}/compras/{chave de 44 dígitos ou auto}`, `casas/{id}/meta/aliases` { m: {nomeCupom → produto} }, `casas/{id}/meta/precos` { m: {produto → preço, unidade, mercado, data} }.
+- Dados: `grupos/{id}/compras/{chave de 44 dígitos ou auto}`, `grupos/{id}/meta/aliases` { m: {nomeCupom → produto} }, `grupos/{id}/meta/precos` { m: {produto → preço, unidade, mercado, data} }.
 - As regras atuais já cobrem (subcoleções da casa: só membros).
 - Console: Firebase AI Logic → Começar → Gemini Developer API. Opcional: App Check (reCAPTCHA) para só o site chamar a IA.
 
 ## Internet, recorrentes e análise — v0.3.0
 
 - Registrar compra aceita foto, print ou PDF (pedido online) e lançamento à mão. Campo `canal` (Loja/Internet), `entrega`, frete como item sem produto. Forma ganhou "PIX/Outro" (`Outro`).
-- Recorrentes: no histórico do produto (toque no preço), "comprar de novo a cada N dias" + lista destino. `casas/{id}/meta/recorrentes` { m: {produto → {produto, dias, grupo, addedFor}} }. Última compra vem de `meta/precos`. Faltando ≤3 dias, o item entra na lista uma vez por ciclo; a tela inicial mostra os recorrentes.
+- Recorrentes: no histórico do produto (toque no preço), "comprar de novo a cada N dias" + lista destino. `grupos/{id}/meta/recorrentes` { m: {produto → {produto, dias, lista, addedFor}} }. Última compra vem de `meta/precos`. Faltando ≤3 dias, o item entra na lista uma vez por ciclo; a tela inicial mostra os recorrentes.
 - 📊 Análise (`analise.js`): filtros (período, canal, forma, pessoa), totais, barras por mês, categoria, mercado, forma, pessoa, produtos que mais pesam e maiores altas de preço.
+
+## Casa → Grupo (0.4.0, 2026-12-14)
+- "Casa" virou "Grupo" na tela e no banco; os antigos "grupos" (Mercado, Farmácia...) viraram "listas".
+- Novo caminho: `grupos/{id}` com `listas/{id}/itens`, `compras`, `meta`. Em `meta/recorrentes`, o campo `grupo` virou `lista`.
+- Migração automática no login (firebase.js `migrarCasas`): copia cada `casas/{id}` ainda não migrada para `grupos/{id}` (mesmo id) e marca a casa com `migrado: true`. A coleção `casas` continua intacta e com regra de leitura até a conferência; depois apagar `casas` e o bloco dela em firestore.rules.

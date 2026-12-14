@@ -14,15 +14,15 @@
 <header>
   <button id="back" class="icon hidden" title="Voltar">←</button>
   <h1 id="title">🛒 Minhas Listas</h1>
-  <button id="accountBtn" class="icon hidden" title="Conta e casas">👤</button>
+  <button id="accountBtn" class="icon hidden" title="Conta e grupos">👤</button>
   <button id="menuBtn" class="icon" title="Produtos cadastrados">⚙️</button>
 </header>
 
 <main>
-  <!-- Tela de grupos -->
+  <!-- Tela de listas -->
   <section id="groupsView">
     <form id="groupForm" class="row">
-      <input id="groupName" placeholder="Novo grupo (ex: Mercado, Farmácia)" autocomplete="off" required>
+      <input id="groupName" placeholder="Nova lista (ex: Mercado, Farmácia)" autocomplete="off" required>
       <button class="primary">+ Criar</button>
     </form>
     <div id="comprasBar" class="toolbar hidden">
@@ -33,7 +33,7 @@
     <input id="compraFoto" type="file" accept="image/*,application/pdf" multiple hidden>
     <div id="recBox"></div>
     <ul id="groups" class="cards"></ul>
-    <p id="noGroups" class="empty">Nenhum grupo ainda. Crie um acima 👆</p>
+    <p id="noGroups" class="empty">Nenhuma lista ainda. Crie uma acima 👆</p>
   </section>
 
   <!-- Tela de itens -->
@@ -92,7 +92,7 @@
   </form>
 </dialog>
 
-<!-- Conta / casas / usuários -->
+<!-- Conta / grupos / usuários -->
 <dialog id="acctDlg">
   <form method="dialog">
     <h2>Conta</h2>
