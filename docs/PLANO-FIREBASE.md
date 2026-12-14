@@ -123,4 +123,4 @@ Plano gratuito (Spark) é suficiente para esse uso.
 ## Casa → Grupo (0.4.0, 2026-12-14)
 - "Casa" virou "Grupo" na tela e no banco; os antigos "grupos" (Mercado, Farmácia...) viraram "listas".
 - Novo caminho: `grupos/{id}` com `listas/{id}/itens`, `compras`, `meta`. Em `meta/recorrentes`, o campo `grupo` virou `lista`.
-- Migração automática no login (firebase.js `migrarCasas`): copia cada `casas/{id}` ainda não migrada para `grupos/{id}` (mesmo id) e marca a casa com `migrado: true`. A coleção `casas` continua intacta e com regra de leitura até a conferência; depois apagar `casas` e o bloco dela em firestore.rules.
+- Migração feita e conferida em 2026-12-14 (0.4.0); código de migração e regra de `casas` removidos na 0.4.1.

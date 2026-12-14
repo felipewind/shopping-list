@@ -137,31 +137,6 @@ async function start() {
     if (n && confirm(`Copiar suas ${n} lista(s) deste aparelho para o grupo "${grupo()?.nome}"?`)) migrate();
   }
 
-  // Migração única: copia casas/{id} (e listas, itens, compras, meta) para grupos/{id}, com o mesmo id.
-  // A casa antiga fica intacta (só ganha migrado: true) até ser conferida e apagada.
-  async function migrarCasas() {
-    const get = fs.getDocsFromServer, g = (...p) => doc(db, 'grupos', ...p), all = async (...p) => (await get(collection(db, 'casas', ...p))).docs;
-    const casas = (await get(query(collection(db, 'casas'), where('membros', 'array-contains', email)))).docs;
-    for (const c of casas) {
-      const { migrado, ...dados } = c.data(), id = c.id; if (migrado) continue;
-      await setDoc(g(id), dados, { merge: true });
-      const ops = [];
-      for (const l of await all(id, 'grupos')) {
-        ops.push(['set', g(id, 'listas', l.id), l.data()]);
-        (await all(id, 'grupos', l.id, 'itens')).forEach(i => ops.push(['set', g(id, 'listas', l.id, 'itens', i.id), i.data()]));
-      }
-      (await all(id, 'compras')).forEach(x => ops.push(['set', g(id, 'compras', x.id), x.data()]));
-      (await all(id, 'meta')).forEach(x => {
-        let v = x.data();
-        if (x.id === 'recorrentes') v = { m: Object.fromEntries(Object.entries(v.m || {}).map(([k, { grupo, ...r }]) => [k, { ...r, lista: r.lista || grupo || '' }])) };
-        ops.push(['set', g(id, 'meta', x.id), v]);
-      });
-      await commit(ops, true);
-      await updateDoc(doc(db, 'casas', id), { migrado: true });
-      app.toast(`"${dados.nome}" agora é um grupo`);
-    }
-  }
-
   async function checkAllowed() {
     if (isAdmin) return true;
     const check = getDoc(doc(db, 'allowlist', email)).then(d => { localStorage.setItem(AUTH_KEY + email, d.exists() ? '1' : ''); return d.exists(); });
@@ -177,16 +152,14 @@ async function start() {
     authorized = await checkAllowed();
     if (!authorized) { app.use(null); app.toast('Conta sem acesso: usando modo local'); return render(); }
     $('#accountBtn').textContent = '☁️';
-    let migOk = true;
-    try { await migrarCasas(); } catch (e) { migOk = false; console.error('migração', e); }
     unsubs.push(onSnapshot(query(collection(db, 'grupos'), where('membros', 'array-contains', email)), snap => {
       grupos = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.nome.localeCompare(b.nome));
       grupoLoaded = true;
       if (!grupos.length) {
-        if (!snap.metadata.fromCache && migOk) selectGrupo(createGrupo('Meu grupo'));
+        if (!snap.metadata.fromCache) selectGrupo(createGrupo('Meu grupo'));
         return render();
       }
-      const c = grupo() || grupos.find(x => x.id === (localStorage.getItem(GRUPO_KEY) || localStorage.getItem('compras.casa'))) || grupos[0];
+      const c = grupo() || grupos.find(x => x.id === (localStorage.getItem(GRUPO_KEY))) || grupos[0];
       if (c.id !== grupoId) selectGrupo(c.id);
       else { app.use(store, '👥 ' + c.nome); app.setProducts(c.produtos); app.setCats(c.categorias); }
       render();
