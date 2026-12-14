@@ -34,7 +34,7 @@ export function renderAnalise(el, hist, o) {
         ${sel('forma', [['', 'Toda forma'], ...formas.map(x => [x, o.formaTxt(x)])])}${sel('quem', [['', 'Todos'], ...membros.map(m => [m, o.quemNome(m)])])}</div>
       <div class="kpis"><div><b>${brl(total)}</b><small>gasto</small></div><div><b>${cs.length}</b><small>compras</small></div>
         <div><b>${brl(cs.length ? total / cs.length : 0)}</b><small>por compra</small></div></div>
-      ${!cs.length ? '<p class="muted">Nenhuma compra neste filtro.</p>' : [
+      <div class="anares">${!cs.length ? '<p class="muted">Nenhuma compra neste filtro.</p>' : [
         bars('Por mês', soma(c => c.data.slice(0, 7)), { ordem: 'chave', rot: mesTxt }),
         bars('Por categoria', soma(catDe, itens)),
         bars('Por mercado / loja', soma(c => c.mercado || '?')),
@@ -43,7 +43,7 @@ export function renderAnalise(el, hist, o) {
         bars('Produtos que mais pesam', soma(i => i.produto, itens.filter(i => i.produto)), { max: 10 }),
         altas.length ? `<h3>Maiores altas de preço</h3><ul class="altas">${altas.map(x => `<li><span>${esc(x.p)}</span>
           <small>${brl(x.de)} → ${brl(x.para)}</small><b class="warn">+${Math.round(x.pct * 100)}%</b></li>`).join('')}</ul>` : '',
-      ].join('')}`;
+      ].join('')}</div>`;
   }
 
   // barras horizontais com rótulo e valor

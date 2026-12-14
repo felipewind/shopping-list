@@ -116,3 +116,10 @@ dialog.wide{width:min(96vw,640px)}
 .altas li{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--b);font-size:.9rem}
 .altas li span{flex:1}
 .altas small{color:var(--m)}
+/* Análise: título, filtros e Fechar fixos; só o meio rola */
+#anaDlg{padding:0;max-height:92vh}
+#anaDlg[open] form{display:flex;flex-direction:column;max-height:92vh}
+#anaDlg h2{padding:16px 20px 4px}
+#anaBody{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 20px}
+#anaBody .anares{flex:1;min-height:0;overflow:auto;margin:0 -20px;padding:0 20px 8px;border-top:1px solid var(--b);margin-top:10px}
+#anaDlg .actions{margin:0;padding:12px 20px;border-top:1px solid var(--b)}
