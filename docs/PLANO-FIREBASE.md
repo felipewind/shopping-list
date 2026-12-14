@@ -113,3 +113,9 @@ Plano gratuito (Spark) é suficiente para esse uso.
 - Dados: `casas/{id}/compras/{chave de 44 dígitos ou auto}`, `casas/{id}/meta/aliases` { m: {nomeCupom → produto} }, `casas/{id}/meta/precos` { m: {produto → preço, unidade, mercado, data} }.
 - As regras atuais já cobrem (subcoleções da casa: só membros).
 - Console: Firebase AI Logic → Começar → Gemini Developer API. Opcional: App Check (reCAPTCHA) para só o site chamar a IA.
+
+## Internet, recorrentes e análise — v0.3.0
+
+- Registrar compra aceita foto, print ou PDF (pedido online) e lançamento à mão. Campo `canal` (Loja/Internet), `entrega`, frete como item sem produto. Forma ganhou "PIX/Outro" (`Outro`).
+- Recorrentes: no histórico do produto (toque no preço), "comprar de novo a cada N dias" + lista destino. `casas/{id}/meta/recorrentes` { m: {produto → {produto, dias, grupo, addedFor}} }. Última compra vem de `meta/precos`. Faltando ≤3 dias, o item entra na lista uma vez por ciclo; a tela inicial mostra os recorrentes.
+- 📊 Análise (`analise.js`): filtros (período, canal, forma, pessoa), totais, barras por mês, categoria, mercado, forma, pessoa, produtos que mais pesam e maiores altas de preço.

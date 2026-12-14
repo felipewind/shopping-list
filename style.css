@@ -88,3 +88,31 @@ dialog textarea{resize:vertical}
 .price{cursor:pointer;text-decoration:underline dotted}
 .hdet li.best{background:#16a34a22;border-radius:6px;padding:4px 6px}
 ul.hdet{list-style:none;padding:0;margin:0}
+.citens .cupom{padding:6px 8px;font-size:.8rem;color:var(--m)}
+.citens .nums .un{flex:.6}
+.rec{border:1px solid var(--b);border-radius:10px;padding:10px;margin-bottom:10px}
+.rec label{display:block;margin-bottom:6px}
+.rec input{width:64px;padding:6px;text-align:center}
+.rec select{padding:6px;border:1px solid var(--b);border-radius:8px;background:var(--c);color:var(--t);font:inherit;max-width:60%}
+.rec .btns{display:flex;gap:8px}
+#recBox h3{margin:4px 0 6px;font-size:.95rem}
+.reclist{list-style:none;margin:0 0 12px;padding:0}
+.reclist li{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--c);border:1px solid var(--b);border-radius:10px;padding:8px 12px;margin-bottom:6px;cursor:pointer}
+.reclist li small{color:var(--m)}
+.reclist li.soon{border-color:#f59e0b;background:#f59e0b18}
+dialog.wide{width:min(96vw,640px)}
+.filtros{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.filtros select{padding:8px;border:1px solid var(--b);border-radius:8px;background:var(--c);color:var(--t);font:inherit;font-size:.9rem}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.kpis div{background:#16a34a14;border-radius:10px;padding:8px;text-align:center}
+.kpis b{display:block;font-size:1rem}
+.kpis small{color:var(--m);font-size:.75rem}
+#anaBody h3{margin:16px 0 6px;font-size:.95rem}
+.bars,.altas{list-style:none;margin:0;padding:0}
+.bars li{margin-bottom:8px}
+.bars li div{display:flex;justify-content:space-between;gap:8px;font-size:.88rem}
+.bars li small{color:var(--m);font-weight:400}
+.bars i{display:block;height:8px;border-radius:4px;background:var(--g);margin-top:3px}
+.altas li{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--b);font-size:.9rem}
+.altas li span{flex:1}
+.altas small{color:var(--m)}

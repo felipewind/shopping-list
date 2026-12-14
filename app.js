@@ -260,10 +260,19 @@ window.app = {
     if (!c) { data = loadLocal(); products = loadLocalProd(); cats = loadLocalCats(); }
     refresh();
   },
-  setData(d) { data = d; refresh(); },
+  setData(d) { data = d; refresh(); window.app.afterData?.(); },
   setCats(c) { cats = c || {}; if (current) renderItems(); },
   setProducts(p) { products = p && p.length ? p : [...DEFAULT_PRODUCTS]; if ($('#prodDlg').open) renderProd(); },
-  toast, learn, pkey,
+  toast, learn, pkey, catOf,
+  get current() { return current; },
+  // põe um produto numa lista (usado pelos recorrentes); false se já estava pendente
+  addTo(gid, name) {
+    const g = data.groups.find(x => x.id === gid); if (!g) return false;
+    const ex = g.items.find(i => norm(i.name) === norm(name));
+    if (ex && !ex.done) return false;
+    if (ex) ex.done = false; else g.items.push({ id: uid(), name, qty: '', done: false });
+    save(); refresh(); return true;
+  },
   get products() { return products; },
   setPrices(p) { prices = p || {}; if (current) renderItems(); },
   openHash() { const id = location.hash.slice(1); if (id && !current && data.groups.some(g => g.id === id)) openGroup(id); },

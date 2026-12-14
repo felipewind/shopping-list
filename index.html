@@ -28,8 +28,10 @@
     <div id="comprasBar" class="toolbar hidden">
       <button id="compraBtn">📷 Registrar compra</button>
       <button id="histBtn">🧾 Compras</button>
+      <button id="anaBtn">📊 Análise</button>
     </div>
-    <input id="compraFoto" type="file" accept="image/*" multiple hidden>
+    <input id="compraFoto" type="file" accept="image/*,application/pdf" multiple hidden>
+    <div id="recBox"></div>
     <ul id="groups" class="cards"></ul>
     <p id="noGroups" class="empty">Nenhum grupo ainda. Crie um acima 👆</p>
   </section>
@@ -111,7 +113,16 @@
 <dialog id="histDlg">
   <form method="dialog">
     <h2 id="histTitle">Compras</h2>
-    <div id="histBody"></div>
+    <div id="histBody" class="body"></div>
+    <div class="actions"><button value="ok" class="primary">Fechar</button></div>
+  </form>
+</dialog>
+
+<!-- Análise das compras -->
+<dialog id="anaDlg" class="wide">
+  <form method="dialog">
+    <h2>📊 Análise</h2>
+    <div id="anaBody" class="body"></div>
     <div class="actions"><button value="ok" class="primary">Fechar</button></div>
   </form>
 </dialog>
