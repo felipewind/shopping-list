@@ -101,6 +101,7 @@ function itemLi(g, it, cat) {
   li.querySelector('input').onchange = () => { it.done = !it.done; save(); renderItems(); };
   li.querySelector('.name').onclick = () => { it.done = !it.done; save(); renderItems(); };
   li.querySelector('.q').onclick = () => { const q = prompt(`Quantidade de ${it.name}:`, it.qty || ''); if (q !== null) { it.qty = q.trim(); save(); renderItems(); } };
+  const pr = li.querySelector('.price'); if (pr) pr.onclick = () => window.app.priceTap?.(it.name);
   li.querySelector('.del').onclick = () => { g.items = g.items.filter(x => x !== it); save(); renderItems(); };
   const grip = li.querySelector('.grip'); if (grip) grip.onpointerdown = e => drag(e, li);
   return li;

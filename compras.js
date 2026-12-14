@@ -173,13 +173,24 @@ NÃO inclua CPF nem dados do consumidor. Números com ponto decimal.`;
 
   /* ---------- Histórico ---------- */
   let hist = [];
-  $('#histBtn').onclick = async () => {
-    $('#histBody').innerHTML = '<p class="muted">Carregando...</p>'; $('#histDlg').showModal();
-    try {
-      const s = await getDocs(query(collection(db, 'casas', d.casaId(), 'compras'), orderBy('data', 'desc'), limit(100)));
-      hist = s.docs.map(x => ({ id: x.id, ...x.data() })); renderHist();
-    } catch (err) { d.fail(err); }
-  };
+  async function loadHist(titulo) {
+    $('#histTitle').textContent = titulo;
+    $('#histBody').innerHTML = '<p class="muted">Carregando...</p>'; if (!$('#histDlg').open) $('#histDlg').showModal();
+    const s = await getDocs(query(collection(db, 'casas', d.casaId(), 'compras'), orderBy('data', 'desc'), limit(300)));
+    hist = s.docs.map(x => ({ id: x.id, ...x.data() }));
+  }
+  $('#histBtn').onclick = () => loadHist('Compras').then(renderHist, d.fail);
+
+  // Histórico de preço de um produto (toque no preço do item na lista)
+  app.priceTap = name => loadHist(name).then(() => {
+    const k = key(name), rows = [];
+    hist.forEach(c => (c.itens || []).forEach(i => { if (key(i.produto) === k) rows.push({ ...i, data: c.data, mercado: c.mercado }); }));
+    if (!rows.length) { $('#histBody').innerHTML = '<p class="muted">Nenhuma compra deste produto.</p>'; return; }
+    const min = Math.min(...rows.map(r => r.precoUnit)), best = rows.find(r => r.precoUnit === min);
+    const un = r => /kg/i.test(r.unidade) ? '/kg' : '';
+    $('#histBody').innerHTML = `<p class="muted">Mais barato: <b>${brl(min)}${un(best)}</b> no ${esc(best.mercado)} (${dm(best.data)})</p>
+      <ul class="hdet">${rows.map(r => `<li class="${r === best ? 'best' : ''}"><span>${dm(r.data)} · ${esc(r.mercado)}<br><small class="muted">${esc(r.nomeCupom)}</small></span><b>${brl(r.precoUnit)}${un(r)}</b></li>`).join('')}</ul>`;
+  }, d.fail);
   function renderHist() {
     if (!hist.length) { $('#histBody').innerHTML = '<p class="muted">Nenhuma compra registrada ainda.</p>'; return; }
     const mes = {}; hist.forEach(c => { const m = c.data.slice(0, 7); mes[m] = (mes[m] || 0) + c.total; });
