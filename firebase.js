@@ -152,18 +152,26 @@ async function start() {
     authorized = await checkAllowed();
     if (!authorized) { app.use(null); app.toast('Conta sem acesso: usando modo local'); return render(); }
     $('#accountBtn').textContent = '☁️';
-    unsubs.push(onSnapshot(query(collection(db, 'grupos'), where('membros', 'array-contains', email)), snap => {
-      grupos = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.nome.localeCompare(b.nome));
+    // grupos onde sou membro + grupos de que sou dono (o dono pode sair e continuar vendo/gerenciando)
+    const parts = [null, null], fresh = [false, false];
+    const onGrupos = (k, snap) => {
+      parts[k] = snap.docs.map(d => ({ id: d.id, ...d.data() })); fresh[k] = !snap.metadata.fromCache;
+      if (!parts[0] || !parts[1]) return;
+      const byId = {}; parts.flat().forEach(x => byId[x.id] = x);
+      grupos = Object.values(byId).sort((a, b) => a.nome.localeCompare(b.nome));
       grupoLoaded = true;
       if (!grupos.length) {
-        if (!snap.metadata.fromCache) selectGrupo(createGrupo('Meu grupo'));
+        if (fresh[0] && fresh[1]) selectGrupo(createGrupo('Meu grupo'));
         return render();
       }
       const c = grupo() || grupos.find(x => x.id === (localStorage.getItem(GRUPO_KEY))) || grupos[0];
       if (c.id !== grupoId) selectGrupo(c.id);
       else { app.use(store, '👥 ' + c.nome); app.setProducts(c.produtos); app.setCats(c.categorias); }
       render();
-    }, fail));
+    };
+    unsubs.push(onSnapshot(query(collection(db, 'grupos'), where('membros', 'array-contains', email)), s => onGrupos(0, s), fail));
+    unsubs.push(onSnapshot(query(collection(db, 'grupos'), where('ownerEmail', '==', email)), s => onGrupos(1, s),
+      () => onGrupos(1, { docs: [], metadata: { fromCache: false } }))); // regras antigas: segue só com os de membro
     if (isAdmin) unsubs.push(onSnapshot(collection(db, 'allowlist'), s => { allow = s.docs.map(d => d.id).sort(); render(); }, fail));
   });
 
@@ -188,10 +196,14 @@ async function start() {
       else h += `<p class="muted">${grupoLoaded ? 'Criando seu grupo...' : 'Carregando...'}</p>`;
       h += `<div class="btns"><button type="button" data-act="newGrupo">+ Novo grupo</button>`;
       if (c) h += `<button type="button" data-act="renGrupo">✏️ Renomear</button>` +
-        (owner ? `<button type="button" class="danger" data-act="delGrupo">🗑️ Excluir</button>` : `<button type="button" class="danger" data-act="leaveGrupo">Sair do grupo</button>`);
+        (owner ? `<button type="button" class="danger" data-act="delGrupo">🗑️ Excluir</button>` : '') +
+        (!c.membros.includes(email) ? `<button type="button" data-act="joinGrupo">↩️ Voltar a participar</button>`
+          : `<button type="button" class="danger" data-act="leaveGrupo">🚪 Sair do grupo</button>`);
       h += `</div>`;
       if (c) {
-        h += `<h3>Membros</h3><ul class="prodlist">${c.membros.map(m => `<li><span>${esc(m)}${m === c.ownerEmail ? ' (dono)' : ''}</span>${m !== c.ownerEmail ? `<button type="button" class="del" data-act="rmMembro" data-e="${esc(m)}">✕</button>` : ''}</li>`).join('')}</ul>
+        h += `<h3>Membros</h3><ul class="prodlist">${c.membros.map(m => `<li><span>${esc(m)}${m === c.ownerEmail ? ' (dono)' : ''}</span>${m !== c.ownerEmail ? `<button type="button" class="del" data-act="rmMembro" data-e="${esc(m)}">✕</button>` : ''}</li>`).join('') || '<li><span class="muted">Nenhum membro</span></li>'}</ul>`;
+        if (!c.membros.includes(c.ownerEmail)) h += `<p class="muted">Dono: ${esc(c.ownerEmail)} (não participa do grupo)</p>`;
+        h += `
           <div class="row" style="margin-top:8px"><input id="novoMembro" type="email" placeholder="email@gmail.com" autocomplete="off"><button type="button" class="primary" data-act="addMembro">Convidar</button></div>
           <p class="muted">A pessoa também precisa estar autorizada pelo administrador.</p>`;
         if (app.loadLocal().groups.length) h += `<div class="btns"><button type="button" data-act="migrar">📥 Copiar listas deste aparelho para o grupo</button></div>`;
@@ -207,6 +219,7 @@ async function start() {
 
   const val = id => { const i = $(id), v = i.value.trim().toLowerCase(); i.value = ''; return /^\S+@\S+\.\S+$/.test(v) ? v : (v && app.toast('E-mail inválido'), ''); };
   const grupoRef = () => doc(db, 'grupos', grupoId);
+  const owner = c => c && c.ownerEmail === email;
 
   $('#acctBody').onchange = e => { if (e.target.dataset.act === 'grupo') { selectGrupo(e.target.value); render(); } };
   $('#acctBody').onclick = async e => {
@@ -225,7 +238,11 @@ async function start() {
         { const ops = []; last.groups.forEach(g => { g.items.forEach(i => ops.push(['del', iref(g.id, i.id)])); ops.push(['del', gref(g.id)]); });
           ops.push(['del', grupoRef()]); commit(ops); stopGrupo(); localStorage.removeItem(GRUPO_KEY); }
         break;
-      case 'leaveGrupo': if (confirm(`Sair do grupo "${c.nome}"?`)) { updateDoc(grupoRef(), { membros: arrayRemove(email) }).catch(fail); stopGrupo(); } break;
+      case 'leaveGrupo':
+        if (owner(c)) { if (confirm(`Sair do grupo "${c.nome}"? Você continua dono: ainda vê e gerencia o grupo, mas não aparece mais como membro.`)) updateDoc(grupoRef(), { membros: arrayRemove(email) }).catch(fail); }
+        else if (confirm(`Sair do grupo "${c.nome}"?`)) { updateDoc(grupoRef(), { membros: arrayRemove(email) }).catch(fail); stopGrupo(); }
+        break;
+      case 'joinGrupo': updateDoc(grupoRef(), { membros: arrayUnion(email) }).catch(fail); break;
       case 'addMembro': { const m = val('#novoMembro'); if (m) updateDoc(grupoRef(), { membros: arrayUnion(m) }).catch(fail); break; }
       case 'rmMembro': if (confirm(`Remover ${b.dataset.e} do grupo?`)) updateDoc(grupoRef(), { membros: arrayRemove(b.dataset.e) }).catch(fail); break;
       case 'migrar': if (confirm(`Copiar as listas deste aparelho para "${c.nome}"?`)) migrate(); break;

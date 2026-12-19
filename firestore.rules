@@ -6,7 +6,8 @@ service cloud.firestore {
     function email()    { return request.auth.token.email.lower(); }
     function isAdmin()  { return signedIn() && email() == 'felipewind@gmail.com'; }
     function allowed()  { return isAdmin() || (signedIn() && exists(/databases/$(db)/documents/allowlist/$(email()))); }
-    function membro(g)  { return allowed() && email() in get(/databases/$(db)/documents/grupos/$(g)).data.membros; }
+    function temAcesso(d) { return email() in d.membros || d.ownerEmail == email(); }
+    function membro(g)  { return allowed() && temAcesso(get(/databases/$(db)/documents/grupos/$(g)).data); }
 
     // Usuários autorizados: só o admin gerencia; cada um pode checar o próprio e-mail
     match /allowlist/{e} {
@@ -15,13 +16,15 @@ service cloud.firestore {
     }
 
     match /grupos/{g} {
-      allow read: if allowed() && email() in resource.data.membros;
+      // membros e o dono (mesmo que o dono tenha saído) leem e gerenciam
+      allow read: if allowed() && temAcesso(resource.data);
       allow create: if allowed() && request.resource.data.ownerEmail == email()
                     && email() in request.resource.data.membros;
-      // qualquer membro edita (nome, membros, produtos), mas o dono não muda nem sai
-      allow update: if allowed() && email() in resource.data.membros
+      // qualquer membro edita (nome, membros, produtos); o dono não muda e só ele mesmo se tira/volta
+      allow update: if allowed() && temAcesso(resource.data)
                     && request.resource.data.ownerEmail == resource.data.ownerEmail
-                    && resource.data.ownerEmail in request.resource.data.membros;
+                    && (email() == resource.data.ownerEmail
+                        || (resource.data.ownerEmail in request.resource.data.membros) == (resource.data.ownerEmail in resource.data.membros));
       allow delete: if allowed() && resource.data.ownerEmail == email();
 
       // listas, itens, compras e meta
