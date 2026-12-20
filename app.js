@@ -193,7 +193,7 @@ $('#itemName').oninput = () => {
 };
 $('#suggest').onmousedown = e => {
   const li = e.target.closest('li'); if (!li) return;
-  e.preventDefault(); $('#itemName').value = li.dataset.p; hideSuggest(); $('#itemQty').focus();
+  e.preventDefault(); $('#itemName').value = li.dataset.p; hideSuggest(); $('#itemForm').requestSubmit();
 };
 $('#itemName').onkeydown = e => {
   const lis = [...$('#suggest').children]; if ($('#suggest').classList.contains('hidden') || !lis.length) return;
@@ -201,7 +201,7 @@ $('#itemName').onkeydown = e => {
     e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + lis.length) % lis.length;
     lis.forEach((l, i) => l.classList.toggle('on', i === sel));
   } else if (e.key === 'Enter' && sel >= 0) {
-    e.preventDefault(); $('#itemName').value = lis[sel].dataset.p; hideSuggest(); $('#itemQty').focus();
+    e.preventDefault(); $('#itemName').value = lis[sel].dataset.p; hideSuggest(); $('#itemForm').requestSubmit();
   } else if (e.key === 'Escape') hideSuggest();
 };
 $('#itemName').onblur = () => setTimeout(hideSuggest, 150);
