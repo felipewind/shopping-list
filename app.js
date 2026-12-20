@@ -237,11 +237,13 @@ $('#importDlg').onclose = () => {
 
 /* ---------- Cadastro de produtos ---------- */
 function renderProd() {
-  const q = norm($('#prodFilter').value);
-  $('#prodList').innerHTML = products.filter(p => norm(p).includes(q)).sort((a, b) => a.localeCompare(b))
+  const q = norm($('#prodFilter').value), c = $('#prodCat').value;
+  $('#prodList').innerHTML = products.filter(p => norm(p).includes(q) && (!c || catOf(p) === c)).sort((a, b) => a.localeCompare(b))
     .map(p => `<li><span class="pname" data-p="${esc(p)}">${esc(p)} <small class="muted">${esc(catOf(p))}</small></span><button type="button" class="del" data-p="${esc(p)}">✕</button></li>`).join('');
 }
-$('#menuBtn').onclick = () => { $('#prodFilter').value = ''; renderProd(); $('#prodDlg').showModal(); };
+$('#prodCat').innerHTML = '<option value="">Todas as categorias</option>' + CATS.map(c => `<option>${esc(c)}</option>`).join('');
+$('#prodCat').onchange = renderProd;
+$('#menuBtn').onclick = () => { $('#prodFilter').value = ''; $('#prodCat').value = ''; renderProd(); $('#prodDlg').showModal(); };
 $('#prodFilter').oninput = renderProd;
 $('#prodList').onclick = e => {
   const b = e.target.closest('.del'); if (b) { products = products.filter(p => p !== b.dataset.p); saveProd(); renderProd(); return; }
@@ -255,7 +257,11 @@ $('#catList').onclick = e => {
   const b = e.target.closest('button[data-c]'); if (!b) return;
   cats[norm($('#catDlg').dataset.p)] = b.dataset.c; saveCats(); $('#catDlg').close(); renderProd(); if (current) renderItems();
 };
-const addProd = () => { const v = $('#prodNew').value.trim(); if (v) { learn(v); $('#prodNew').value = ''; renderProd(); } };
+const addProd = () => {
+  const v = $('#prodNew').value.trim(), c = $('#prodCat').value; if (!v) return;
+  learn(v); if (c) { cats[norm(v)] = c; saveCats(); }
+  $('#prodNew').value = ''; renderProd();
+};
 $('#prodAdd').onclick = addProd;
 $('#prodNew').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addProd(); } };
 $('#prodReset').onclick = () => { if (confirm('Restaurar a lista padrão de produtos?')) { products = [...DEFAULT_PRODUCTS]; saveProd(); renderProd(); } };

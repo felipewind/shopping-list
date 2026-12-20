@@ -41,6 +41,7 @@ dialog h2{margin:0 0 4px}
 dialog textarea{resize:vertical}
 .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 #prodFilter{margin-bottom:8px}
+#prodCat{width:100%;padding:10px;border:1px solid var(--b);border-radius:10px;background:var(--c);color:var(--t);font:inherit;margin-bottom:8px}
 .prodlist{max-height:40vh;overflow:auto;border:1px solid var(--b);border-radius:10px}
 .prodlist li{display:flex;align-items:center;padding:6px 10px;border-bottom:1px solid var(--b)}
 .prodlist li span{flex:1}
