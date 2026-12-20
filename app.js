@@ -85,11 +85,21 @@ function renderItems() {
   const g = grp(), ul = $('#items'); ul.innerHTML = '';
   const pend = g.items.filter(i => !i.done), done = g.items.filter(i => i.done);
   const sections = CATS.map(c => [c, pend.filter(i => catOf(i.name) === c)]).filter(x => x[1].length);
-  if (done.length) sections.push(['✅ Comprados', done]);
   sections.forEach(([c, list]) => {
     const h = document.createElement('li'); h.className = 'cat'; h.textContent = c; ul.append(h);
     list.forEach(it => ul.append(itemLi(g, it, c)));
   });
+  if (done.length) {
+    const show = localStorage.getItem('showDone') !== '0';
+    const h = document.createElement('li'); h.className = 'cat toggle';
+    h.textContent = `${show ? '▾' : '▸'} ✅ Comprados (${done.length}) · ${show ? 'ocultar' : 'mostrar'}`;
+    h.onclick = () => { localStorage.setItem('showDone', show ? '0' : '1'); renderItems(); };
+    ul.append(h);
+    if (show) CATS.map(c => [c, done.filter(i => catOf(i.name) === c)]).filter(x => x[1].length).forEach(([c, list]) => {
+      const s = document.createElement('li'); s.className = 'cat sub'; s.textContent = c; ul.append(s);
+      list.forEach(it => ul.append(itemLi(g, it, c)));
+    });
+  }
   $('#progress').textContent = g.items.length ? `${done.length} de ${g.items.length} comprados` : '';
   $('#noItems').classList.toggle('hidden', g.items.length > 0);
 }
