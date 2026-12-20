@@ -246,8 +246,14 @@ $('#prodFilter').oninput = renderProd;
 $('#prodList').onclick = e => {
   const b = e.target.closest('.del'); if (b) { products = products.filter(p => p !== b.dataset.p); saveProd(); renderProd(); return; }
   const n = e.target.closest('.pname'); if (!n) return;
-  const p = n.dataset.p, r = prompt(`Categoria de "${p}" (digite o número):\n` + CATS.map((c, i) => `${i + 1}. ${c}`).join('\n'), CATS.indexOf(catOf(p)) + 1);
-  const c = CATS[+r - 1]; if (c) { cats[norm(p)] = c; saveCats(); renderProd(); if (current) renderItems(); }
+  const p = n.dataset.p, cur = catOf(p);
+  $('#catProd').textContent = p; $('#catDlg').dataset.p = p;
+  $('#catList').innerHTML = CATS.map(c => `<li><button type="button" data-c="${esc(c)}"${c === cur ? ' class="sel"' : ''}>${esc(c)}${c === cur ? '<span>✓</span>' : ''}</button></li>`).join('');
+  $('#catDlg').showModal();
+};
+$('#catList').onclick = e => {
+  const b = e.target.closest('button[data-c]'); if (!b) return;
+  cats[norm($('#catDlg').dataset.p)] = b.dataset.c; saveCats(); $('#catDlg').close(); renderProd(); if (current) renderItems();
 };
 const addProd = () => { const v = $('#prodNew').value.trim(); if (v) { learn(v); $('#prodNew').value = ''; renderProd(); } };
 $('#prodAdd').onclick = addProd;
