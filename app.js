@@ -235,6 +235,38 @@ $('#importDlg').onclose = () => {
   toast(`${lines.length} ite${lines.length === 1 ? 'm importado' : 'ns importados'}`);
 };
 
+/* ---------- Adicionar do catálogo (seleção múltipla) ---------- */
+let pickSel = new Set(), pickF = '';
+function renderPick() {
+  const q = norm($('#pickQ').value), c = $('#pickCat').value, g = grp();
+  const usados = new Set(data.groups.flatMap(x => x.items.map(i => norm(i.name))));
+  const pend = new Set(g.items.filter(i => !i.done).map(i => norm(i.name)));
+  const list = products.filter(p => norm(p).includes(q) && (!c || catOf(p) === c)
+    && (pickF !== 'comprado' || priceOf(p)) && (pickF !== 'usado' || usados.has(norm(p))))
+    .sort((a, b) => a.localeCompare(b));
+  $('#pickList').innerHTML = list.map(p => {
+    const pr = priceOf(p), na = pend.has(norm(p));
+    return `<li><label${na ? ' class="na"' : ''}><input type="checkbox" data-p="${esc(p)}" ${na ? 'checked disabled' : pickSel.has(p) ? 'checked' : ''}>
+      <span>${esc(p)}${c ? '' : ` <small class="muted">${esc(catOf(p))}</small>`}${na ? ' <small class="muted">· já na lista</small>' : ''}</span>
+      ${pr ? `<small class="price">${esc(priceTitle(pr))}</small>` : ''}</label></li>`;
+  }).join('') || '<li class="muted">Nenhum produto aqui.</li>';
+  $('#pickOk').textContent = pickSel.size ? `Adicionar (${pickSel.size})` : 'Adicionar';
+}
+$('#pickCat').innerHTML = '<option value="">Todas as categorias</option>' + CATS.map(c => `<option>${esc(c)}</option>`).join('');
+$('#pickCat').onchange = renderPick;
+$('#pickQ').oninput = renderPick;
+$('#pickFil').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  pickF = b.dataset.f; [...$('#pickFil').children].forEach(x => x.classList.toggle('on', x === b)); renderPick();
+};
+$('#pickList').onchange = e => { const p = e.target.dataset.p; if (!p) return; e.target.checked ? pickSel.add(p) : pickSel.delete(p); $('#pickOk').textContent = pickSel.size ? `Adicionar (${pickSel.size})` : 'Adicionar'; };
+$('#catBtn').onclick = () => { pickSel = new Set(); $('#pickQ').value = ''; renderPick(); $('#pickDlg').showModal(); };
+$('#pickDlg').onclose = () => {
+  if ($('#pickDlg').returnValue !== 'ok' || !pickSel.size) return;
+  pickSel.forEach(p => addItem(p)); save(); renderItems();
+  toast(`${pickSel.size} ite${pickSel.size === 1 ? 'm adicionado' : 'ns adicionados'}`);
+};
+
 /* ---------- Cadastro de produtos ---------- */
 function renderProd() {
   const q = norm($('#prodFilter').value), c = $('#prodCat').value;
@@ -296,7 +328,7 @@ window.app = {
     save(); refresh(); return true;
   },
   get products() { return products; },
-  setPrices(p) { prices = p || {}; if (current) renderItems(); },
+  setPrices(p) { prices = p || {}; if (current) renderItems(); if ($('#pickDlg').open) renderPick(); },
   openHash() { const id = location.hash.slice(1); if (id && !current && data.groups.some(g => g.id === id)) openGroup(id); },
 };
 

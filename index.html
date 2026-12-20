@@ -50,6 +50,7 @@
     <div id="catPick" class="catpick hidden"></div>
     <div class="toolbar">
       <button id="importBtn">📋 Importar</button>
+      <button id="catBtn" title="Escolher vários produtos do catálogo">🗂️ Catálogo</button>
       <button id="shareBtn">📤 Copiar</button>
       <button id="clearDone" title="Remover os itens já comprados">🧹 Limpar</button>
     </div>
@@ -69,6 +70,26 @@
     <div class="actions">
       <button value="cancel">Cancelar</button>
       <button id="importOk" value="ok" class="primary">Importar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Adicionar do catálogo (seleção múltipla) -->
+<dialog id="pickDlg">
+  <form method="dialog">
+    <h2>Adicionar do catálogo</h2>
+    <div class="body">
+    <select id="pickCat"></select>
+    <div id="pickFil" class="chips">
+      <button type="button" data-f="" class="on">Todos</button>
+      <button type="button" data-f="comprado">💰 Já comprados</button>
+      <button type="button" data-f="usado">📝 Já em listas</button>
+    </div>
+    <input id="pickQ" placeholder="🔍 Filtrar..." autocomplete="off">
+    <ul id="pickList" class="prodlist picklist"></ul></div>
+    <div class="actions">
+      <button value="cancel">Cancelar</button>
+      <button id="pickOk" value="ok" class="primary">Adicionar</button>
     </div>
   </form>
 </dialog>

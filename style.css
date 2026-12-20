@@ -41,7 +41,7 @@ dialog h2{margin:0 0 4px}
 dialog textarea{resize:vertical}
 .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 #prodFilter{margin-bottom:8px}
-#prodCat{width:100%;padding:10px;border:1px solid var(--b);border-radius:10px;background:var(--c);color:var(--t);font:inherit;margin-bottom:8px}
+#prodCat,#pickCat{width:100%;padding:10px;border:1px solid var(--b);border-radius:10px;background:var(--c);color:var(--t);font:inherit;margin-bottom:8px}
 .prodlist{max-height:40vh;overflow:auto;border:1px solid var(--b);border-radius:10px}
 .prodlist li{display:flex;align-items:center;padding:6px 10px;border-bottom:1px solid var(--b)}
 .prodlist li span{flex:1}
@@ -138,3 +138,13 @@ dialog .body>.foot{position:sticky;bottom:-12px;margin:12px -20px -12px;padding:
 .catsel button span{color:var(--g)}
 #catProd{font-weight:600;color:var(--t);margin:0 0 4px}
 .catsel button:focus:not(:focus-visible){outline:none}
+/* Adicionar do catálogo */
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.chips button{padding:6px 10px;border-radius:999px;font-size:.85rem}
+.chips button.on{background:var(--g);color:#fff;border-color:var(--g)}
+#pickQ{margin-bottom:8px}
+.picklist label{display:flex;align-items:center;gap:10px;flex:1;padding:4px 0;cursor:pointer}
+.picklist input{width:20px;height:20px;flex:none;accent-color:var(--g)}
+.picklist label.na{opacity:.6}
+.picklist .price{white-space:normal;cursor:default;text-decoration:none;font-size:.75rem;color:var(--g);text-align:right;max-width:45%}
+.stick .toolbar{flex-wrap:nowrap;gap:6px}.stick .toolbar button{white-space:nowrap;font-size:.82rem;padding:6px 4px;min-width:0}
