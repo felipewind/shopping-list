@@ -94,6 +94,30 @@
   </form>
 </dialog>
 
+<!-- Editar item (compras e lembretes) -->
+<dialog id="itemDlg">
+  <form method="dialog">
+    <h2>Editar item</h2>
+    <div class="body">
+      <label class="muted" for="edName">Nome</label>
+      <input id="edName" autocomplete="off" required>
+      <label class="muted" for="edQty">Quantidade</label>
+      <div class="step"><button id="edMenos" type="button" aria-label="Diminuir">−</button>
+        <input id="edQty" autocomplete="off" placeholder="Opcional">
+        <button id="edMais" type="button" aria-label="Aumentar">+</button></div>
+      <p id="edHint" class="muted"></p>
+      <div id="edJuntar" class="hidden">
+        <label class="opt"><input type="radio" name="edModo" value="troca" checked> <span>Só trocar o item nesta lista; cada produto fica com o seu histórico</span></label>
+        <label class="opt"><input type="radio" name="edModo" value="juntar"> <span>Juntar os dois históricos no novo nome (não dá para desfazer)</span></label>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="edCancel" type="button">Cancelar</button>
+      <button id="edOk" class="primary">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- Editar pendência -->
 <dialog id="pendDlg">
   <form method="dialog">

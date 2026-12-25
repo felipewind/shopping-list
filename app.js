@@ -167,15 +167,90 @@ function itemLi(g, it, cat) {
   const li = document.createElement('li'); li.dataset.id = it.id; li.dataset.cat = it.done ? 'feito' : cat;
   if (it.done) li.className = 'done';
   li.innerHTML = `${it.done ? '' : '<span class="grip" title="Arraste para reordenar">⠿</span>'}<input type="checkbox" ${it.done ? 'checked' : ''}><span class="name">${esc(it.name)}${pd && it.note ? `<small class="note">${esc(it.note)}</small>` : ''}</span>
-    ${preco ? `<small class="price" title="${esc(priceTitle(preco))}">${priceTxt(preco)}</small>` : ''}${pd ? '<button class="edit" title="Editar">✏️</button>' : `<span class="q" title="Editar quantidade">${esc(it.qty || '')}</span>`}<button class="del" title="Remover">✕</button>`;
+    ${preco || (!pd && it.qty) ? `<span class="info">${preco ? `<small class="price" title="${esc(priceTitle(preco))}">${priceTxt(preco)}</small>` : ''}${!pd && it.qty ? `<span class="q" title="Editar quantidade">${esc(it.qty)}</span>` : ''}</span>` : ''}<button class="edit" title="Editar">✏️</button><button class="del" title="Remover">✕</button>`;
   li.querySelector('input').onchange = () => { it.done = !it.done; save(); renderItems(); };
   li.querySelector('.name').onclick = () => { it.done = !it.done; save(); renderItems(); };
-  if (pd) li.querySelector('.edit').onclick = () => editPend(it);
-  else li.querySelector('.q').onclick = () => { const q = prompt(`Quantidade de ${it.name}:`, it.qty || ''); if (q !== null) { it.qty = q.trim(); save(); renderItems(); } };
+  li.querySelector('.edit').onclick = () => pd ? editPend(it) : editItem(it);
+  const qt = li.querySelector('.q'); if (qt) qt.onclick = () => editItem(it);
   const pr = li.querySelector('.price'); if (pr) pr.onclick = () => window.app.priceTap?.(it.name);
   li.querySelector('.del').onclick = () => { g.items = g.items.filter(x => x !== it); save(); renderItems(); };
   const grip = li.querySelector('.grip'); if (grip) grip.onpointerdown = e => drag(e, li);
   return li;
+}
+
+/* Editar item: nome e quantidade.
+   Produto com registros (preço, compras, recorrência): o novo nome vale para tudo, e os registros vão junto.
+   Sem registros: muda só o item desta lista. Se os dois nomes têm registros, a pessoa escolhe trocar ou juntar. */
+let edId = null;
+const temReg = name => !!window.app.temRegistro?.(name);
+function edModo(it, name) {
+  if (tipoAtual() !== 'compra' || it.name === name || !temReg(it.name)) return 'troca';
+  return pkey(name) !== pkey(it.name) && temReg(name) ? 'conflito' : 'renomear';
+}
+const edItem = () => grp()?.items.find(x => x.id === edId);
+function edHint() {
+  const it = edItem(), name = cap($('#edName').value.trim()), modo = it && name ? edModo(it, name) : 'troca';
+  $('#edJuntar').classList.toggle('hidden', modo !== 'conflito');
+  $('#edHint').textContent = modo === 'conflito' ? `"${name}" já tem preços ou compras registradas. O que fazer?`
+    : modo === 'renomear' ? `Os preços e as compras de "${it.name}" passam para "${name}", em todas as listas.` : '';
+}
+function editItem(it) {
+  edId = it.id; $('#edName').value = it.name; $('#edQty').value = it.qty || ''; $('#edOk').disabled = false;
+  $('[name=edModo][value=troca]').checked = true; edHint(); $('#itemDlg').showModal();
+}
+$('#edName').oninput = edHint;
+// − e + mudam o número e mantêm a unidade ("2 kg" → "3 kg"); g e ml andam de 100 em 100; abaixo de zero fica sem quantidade
+function edPasso(sinal) {
+  const el = $('#edQty'), m = el.value.trim().match(/^(\d+(?:[.,]\d+)?)?(.*)$/), un = m[2];
+  const n = +(m[1] || '0').replace(',', '.') + sinal * (/^\s*(g|ml|gramas?)\b/i.test(un) ? 100 : 1);
+  el.value = n > 0 ? String(+n.toFixed(3)).replace('.', ',') + (m[1] || !un ? un : ' ' + un) : '';
+}
+$('#edMenos').onclick = () => edPasso(-1);
+$('#edMais').onclick = () => edPasso(1);
+$('#edCancel').onclick = () => $('#itemDlg').close();
+$('#itemDlg form').onsubmit = async e => {
+  e.preventDefault();
+  let it = edItem(); const name = cap($('#edName').value.trim()), qty = $('#edQty').value.trim(), tipo = tipoAtual();
+  if (!it || !name || $('#edOk').disabled) return;
+  if (tipo === 'compra' && !pkey(name)) return toast('Use letras ou números no nome');
+  const old = it.name; let modo = edModo(it, name);
+  if (modo === 'conflito') modo = $('[name=edModo]:checked').value;
+  if (modo !== 'troca') {
+    let gravar;
+    $('#edOk').disabled = true; $('#edHint').textContent = '⏳ Buscando as compras registradas...';
+    try { gravar = await window.app.renomearRegistros(old, name); }
+    catch (err) { console.error(err); edHint(); return toast('Sem conexão: tente renomear de novo com internet'); }
+    finally { $('#edOk').disabled = false; }
+    it = edItem(); // as listas podem ter sincronizado durante a espera
+    if (!$('#itemDlg').open || !it) return;
+    gravar();
+  }
+  it.qty = qty;
+  if (name !== old) {
+    // o item editado absorve um igual que já esteja na lista
+    const troca = (g, x) => {
+      const dup = g.items.find(y => y !== x && pkey(y.name) === pkey(name));
+      if (dup) { x.qty = x.qty || dup.qty; if (x !== it) x.done = x.done && dup.done; g.items = g.items.filter(y => y !== dup); }
+      x.name = name;
+    };
+    troca(grp(), it);
+    if (modo !== 'troca') data.groups.filter(g => tipoDe(g) === 'compra').forEach(g => {
+      const x = g.items.find(y => y !== it && pkey(y.name) === pkey(old)); if (x) troca(g, x);
+    });
+    renomearCadastro(old, name, tipo, modo !== 'troca');
+  }
+  save(); $('#itemDlg').close(); renderItems();
+};
+// Leva a categoria escolhida para o novo nome. O nome antigo sai do cadastro se foi renomeado de vez, ou se era só um nome digitado que nenhuma lista usa mais
+function renomearCadastro(old, name, tipo, tudo) {
+  const t = TIPOS[tipo], a = norm(old), b = norm(name);
+  const sai = tudo || a === b || (!t.padrao.some(p => norm(p) === a) && !temReg(old)
+    && !data.groups.some(g => tipoDe(g) === tipo && g.items.some(i => norm(i.name) === a)));
+  if (a !== b && t.cats[a]) {
+    const cats = { ...t.cats, [b]: t.cats[b] || t.cats[a] }; if (sai) delete cats[a];
+    t.cats = cats; saveCats(tipo);
+  }
+  t.prods = [...t.prods.filter(p => norm(p) !== b && !(sai && norm(p) === a)), name]; saveProd(tipo);
 }
 
 /* Editar pendência: o que fazer e observação */

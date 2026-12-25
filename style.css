@@ -29,7 +29,8 @@ button.icon{background:none;border:none;color:#fff;font-size:1.3rem;padding:4px 
 .del:hover,.edit:hover{opacity:1}
 .items li{display:flex;align-items:center;gap:10px;background:var(--c);border:1px solid var(--b);border-radius:10px;padding:10px 12px;margin-bottom:6px}
 .items input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--g)}
-.items .name{flex:1;cursor:pointer;word-break:break-word}
+.items .name{flex:1;cursor:pointer;overflow-wrap:break-word}
+.items .info{display:flex;flex-direction:column;align-items:flex-end;gap:2px;max-width:40%}
 .items .q{color:var(--m);font-size:.9rem;cursor:pointer;min-width:24px;text-align:right}
 .items li.done .name{text-decoration:line-through;color:var(--m)}
 .items li.done{opacity:.7}
@@ -160,3 +161,12 @@ dialog .body>.foot{position:sticky;bottom:-12px;margin:12px -20px -12px;padding:
 .items .note{display:block;color:var(--m);font-size:.85rem;margin-top:2px;white-space:pre-line}
 #groupTipo button,#listTipo button{white-space:nowrap;font-size:.82rem;padding:8px 2px}
 #items{padding-top:8px}
+/* Editar item */
+#itemDlg .body>input,.step{margin:4px 0 12px}
+.step{display:flex;gap:8px}
+.step input{flex:1;min-width:0;text-align:center}
+.step button{width:52px;flex:none;font-size:1.3rem}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}
+.opt input{width:20px;height:20px;flex:none;accent-color:var(--g)}
+.items li{gap:8px}
+.items .edit,.items .del{padding:4px}

@@ -212,6 +212,36 @@ NÃO inclua CPF, endereço nem dados do consumidor. Números com ponto decimal.`
     $('#compraDlg').close(); app.toast(`Compra salva: ${brl(c.total)}`); compra = null;
   }
 
+  /* ---------- Renomear produto (editar item da lista) ---------- */
+  app.temRegistro = name => !!(precos[key(name)] || recs[key(name)]);
+  // Lê todas as compras do servidor (o cache pode estar incompleto) e devolve a função que grava a troca de nome:
+  // compras, dicionário do cupom, último preço e recorrência. Se o novo nome já tem registros, junta.
+  app.renomearRegistros = async (de, para) => {
+    const a = key(de), b = key(para), gid = d.grupoId();
+    const snap = await fs.getDocsFromServer(collection(db, 'grupos', gid, 'compras'));
+    return () => {
+      const ops = [];
+      snap.docs.forEach(x => {
+        const itens = x.data().itens || [];
+        if (itens.some(i => key(i.produto) === a)) ops.push([x.ref, { itens: itens.map(i => key(i.produto) === a ? { ...i, produto: para } : i) }]);
+      });
+      const al = Object.fromEntries(Object.entries(aliases).filter(([, p]) => key(p) === a).map(([k]) => [k, para]));
+      if (Object.keys(al).length) ops.push([meta('aliases'), { m: al }]);
+      const mover = (nome, m, junta) => {
+        if (!m[a]) return;
+        const novo = { ...(a !== b && m[b] ? junta(m[a], m[b]) : m[a]), produto: para };
+        ops.push([meta(nome), { m: { [b]: novo, ...(a !== b && { [a]: deleteField() }) } }]);
+      };
+      mover('precos', precos, (x, y) => x.data > y.data ? x : y);
+      mover('recorrentes', recs, (x, y) => y);
+      for (let i = 0; i < ops.length; i += 450) {
+        const lote = fs.writeBatch(db);
+        ops.slice(i, i + 450).forEach(([ref, val]) => lote.set(ref, val, { merge: true }));
+        lote.commit().catch(d.fail);
+      }
+    };
+  };
+
   /* ---------- Histórico ---------- */
   let hist = [];
   async function loadHist(titulo, dlg = '#histDlg') {
