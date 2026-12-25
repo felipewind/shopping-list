@@ -28,6 +28,7 @@
     <div id="groupTipo" class="seg tipo">
       <button type="button" data-t="compra" class="on">🛒 Compras</button>
       <button type="button" data-t="lembrete">🎒 Lembretes</button>
+      <button type="button" data-t="pendencia">✅ Pendências</button>
     </div>
     <h2 class="sec">🛒 Compras</h2>
     <div id="comprasBar" class="toolbar hidden">
@@ -42,6 +43,9 @@
     <h2 class="sec">🎒 Lembretes</h2>
     <ul id="lembretes" class="cards"></ul>
     <p id="noLembretes" class="empty">Nenhuma lista de lembretes. Crie uma acima ou toque no ✏️ de uma lista para trocar o tipo.</p>
+    <h2 class="sec">✅ Pendências</h2>
+    <ul id="pendencias" class="cards"></ul>
+    <p id="noPendencias" class="empty">Nenhuma lista de pendências. Crie uma acima (ex: Casa, Carro).</p>
   </section>
 
   <!-- Tela de itens -->
@@ -54,6 +58,7 @@
       </div>
       <input id="itemQty" class="qty" placeholder="Qtd" autocomplete="off">
       <button class="primary">+</button>
+      <input id="itemNote" class="hidden" placeholder="Observação (opcional)" autocomplete="off">
     </form>
     <div id="catPick" class="catpick hidden"></div>
     <div class="toolbar">
@@ -79,6 +84,7 @@
     <div id="listTipo" class="seg tipo">
       <button type="button" data-t="compra" class="on">🛒 Compras</button>
       <button type="button" data-t="lembrete">🎒 Lembretes</button>
+      <button type="button" data-t="pendencia">✅ Pendências</button>
     </div>
     <p class="muted">Trocar o tipo não apaga nenhum item.</p></div>
     <div class="actions">
@@ -88,12 +94,29 @@
   </form>
 </dialog>
 
+<!-- Editar pendência -->
+<dialog id="pendDlg">
+  <form method="dialog">
+    <h2>Editar pendência</h2>
+    <div class="body">
+      <label class="muted" for="pendName">O que fazer</label>
+      <input id="pendName" autocomplete="off" required>
+      <label class="muted" for="pendNote">Observação</label>
+      <textarea id="pendNote" rows="3"></textarea>
+    </div>
+    <div class="actions">
+      <button id="pendCancel" type="button">Cancelar</button>
+      <button class="primary">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- Importar -->
 <dialog id="importDlg">
   <form method="dialog">
     <h2>Importar lista</h2>
-    <div class="body"><p class="muted">Cole o texto (ex: do WhatsApp). Cada linha vira um item. Quantidades como "2 ovos", "banana x6" ou "leite - 3" são reconhecidas.</p>
-    <textarea id="importText" rows="10" placeholder="ovos 12&#10;banana&#10;2 abacates"></textarea></div>
+    <div class="body"><p id="importHelp" class="muted"></p>
+    <textarea id="importText" rows="10"></textarea></div>
     <div class="actions">
       <button value="cancel">Cancelar</button>
       <button id="importOk" value="ok" class="primary">Importar</button>

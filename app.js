@@ -26,7 +26,7 @@ const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const grp = () => data.groups.find(g => g.id === current);
-const tipoDe = g => g && g.type === 'lembrete' ? 'lembrete' : 'compra'; // lista sem tipo é de compras
+const tipoDe = g => g && (g.type === 'lembrete' || g.type === 'pendencia') ? g.type : 'compra'; // lista sem tipo é de compras; pendência não tem cadastro em TIPOS
 const tipoAtual = () => tipoDe(grp());
 const catOf = (name, tipo = 'compra') => TIPOS[tipo].cats[norm(name)] || guessCat(name, TIPOS[tipo].rx);
 const setCat = (name, cat, tipo) => { TIPOS[tipo].cats[norm(name)] = cat; saveCats(tipo); };
@@ -50,12 +50,13 @@ function learn(name, tipo = 'compra') {
 
 /* ---------- Listas ---------- */
 function renderGroups() {
-  const uls = { compra: $('#groups'), lembrete: $('#lembretes') };
+  const uls = { compra: $('#groups'), lembrete: $('#lembretes'), pendencia: $('#pendencias') };
   Object.values(uls).forEach(ul => { ul.innerHTML = ''; });
   data.groups.forEach(g => {
     const pend = g.items.filter(i => !i.done).length;
+    const badge = tipoDe(g) !== 'pendencia' ? `${pend}/${g.items.length}` : pend ? `${pend} pendência${pend === 1 ? '' : 's'}` : 'Nada pendente';
     const li = document.createElement('li');
-    li.innerHTML = `<span class="name">${esc(g.name)}</span><span class="badge">${pend}/${g.items.length}</span>
+    li.innerHTML = `<span class="name">${esc(g.name)}</span><span class="badge">${badge}</span>
       <button class="edit" title="Editar nome e tipo">✏️</button><button class="del" title="Excluir">🗑️</button>`;
     li.onclick = e => {
       if (e.target.closest('.del')) {
@@ -68,6 +69,7 @@ function renderGroups() {
   });
   $('#noGroups').classList.toggle('hidden', uls.compra.children.length > 0);
   $('#noLembretes').classList.toggle('hidden', uls.lembrete.children.length > 0);
+  $('#noPendencias').classList.toggle('hidden', uls.pendencia.children.length > 0);
 }
 
 $('#groupForm').onsubmit = e => {
@@ -77,7 +79,7 @@ $('#groupForm').onsubmit = e => {
   $('#groupName').value = ''; renderGroups();
 };
 
-/* Seletor 🛒 Compras / 🎒 Lembretes */
+/* Seletor 🛒 Compras / 🎒 Lembretes / ✅ Pendências */
 const segVal = seg => seg.querySelector('.on').dataset.t;
 const setSeg = (seg, tipo) => [...seg.children].forEach(b => b.classList.toggle('on', b.dataset.t === tipo));
 document.querySelectorAll('.tipo').forEach(seg => seg.addEventListener('click', e => {
@@ -98,20 +100,25 @@ $('#listDlg form').onsubmit = () => {
   renderGroups();
 };
 // Ao trocar o tipo da lista, os itens dela passam para as sugestões do novo tipo e saem das do antigo
-// (menos os do cadastro padrão, os já comprados e os usados em outra lista do tipo antigo)
+// (menos os do cadastro padrão, os já comprados e os usados em outra lista do tipo antigo). Pendências não têm sugestões.
 function moveCadastro(g, de, para) {
   const nomes = new Set(g.items.map(i => norm(i.name))), a = TIPOS[de], b = TIPOS[para];
-  const manter = new Set([...a.padrao, ...data.groups.filter(x => tipoDe(x) === de).flatMap(x => x.items.map(i => i.name))].map(norm));
-  const tem = new Set(b.prods.map(norm)), novos = g.items.map(i => i.name).filter(n => !tem.has(norm(n)));
-  const ficam = a.prods.filter(p => !nomes.has(norm(p)) || manter.has(norm(p)) || (de === 'compra' && priceOf(p)));
-  if (novos.length) { b.prods = [...b.prods, ...novos]; saveProd(para); }
-  if (ficam.length < a.prods.length) { a.prods = ficam; saveProd(de); }
+  if (b) {
+    const tem = new Set(b.prods.map(norm)), novos = g.items.map(i => i.name).filter(n => !tem.has(norm(n)));
+    if (novos.length) { b.prods = [...b.prods, ...novos]; saveProd(para); }
+  }
+  if (a) {
+    const manter = new Set([...a.padrao, ...data.groups.filter(x => tipoDe(x) === de).flatMap(x => x.items.map(i => i.name))].map(norm));
+    const ficam = a.prods.filter(p => !nomes.has(norm(p)) || manter.has(norm(p)) || (de === 'compra' && priceOf(p)));
+    if (ficam.length < a.prods.length) { a.prods = ficam; saveProd(de); }
+  }
 }
 
 function openGroup(id) {
   current = id; location.hash = id;
   $('#groupsView').classList.add('hidden'); $('#itemsView').classList.remove('hidden');
   $('#back').classList.remove('hidden'); $('#title').textContent = grp().name; $('#catPick').classList.add('hidden');
+  $('#itemName').value = $('#itemQty').value = $('#itemNote').value = '';
   renderItems();
 }
 function home() {
@@ -128,44 +135,59 @@ let dragging = false;
 function renderItems() {
   if (dragging) return; // não redesenha no meio de um arraste
   const g = grp(), ul = $('#items'); ul.innerHTML = '';
-  const tipo = tipoDe(g), lemb = tipo === 'lembrete', { CATS } = TIPOS[tipo];
-  $('#itemName').placeholder = lemb ? 'Item' : 'Produto';
+  const tipo = tipoDe(g), lemb = tipo === 'lembrete', pd = tipo === 'pendencia';
+  $('#itemName').placeholder = pd ? 'O que fazer' : lemb ? 'Item' : 'Produto';
+  $('#itemQty').classList.toggle('hidden', pd); $('#itemNote').classList.toggle('hidden', !pd); $('#catBtn').classList.toggle('hidden', pd);
+  $('#clearDone').title = pd ? 'Remover as pendências concluídas' : 'Remover os itens já comprados';
   $('#catBtn').textContent = lemb ? '🗂️ Sugestões' : '🗂️ Catálogo';
   $('#resetBtn').classList.toggle('hidden', !lemb); $('#clearDone').classList.toggle('hidden', lemb);
   const pend = g.items.filter(i => !i.done), done = g.items.filter(i => i.done);
-  const sections = CATS.map(c => [c, pend.filter(i => catOf(i.name, tipo) === c)]).filter(x => x[1].length);
-  sections.forEach(([c, list]) => {
-    const h = document.createElement('li'); h.className = 'cat'; h.textContent = c; ul.append(h);
+  // pendências não têm categoria: uma seção só, sem título
+  const secoes = list => pd ? (list.length ? [['', list]] : []) : TIPOS[tipo].CATS.map(c => [c, list.filter(i => catOf(i.name, tipo) === c)]).filter(x => x[1].length);
+  secoes(pend).forEach(([c, list]) => {
+    if (c) { const h = document.createElement('li'); h.className = 'cat'; h.textContent = c; ul.append(h); }
     list.forEach(it => ul.append(itemLi(g, it, c)));
   });
   if (done.length) {
-    const show = localStorage.getItem('showDone') !== '0';
+    const feitos = pd ? 'Concluídas' : lemb ? 'Prontos' : 'Comprados', show = localStorage.getItem('showDone') !== '0';
     const h = document.createElement('li'); h.className = 'cat toggle';
-    h.textContent = `${show ? '▾' : '▸'} ✅ ${lemb ? 'Prontos' : 'Comprados'} (${done.length}) · ${show ? 'ocultar' : 'mostrar'}`;
+    h.textContent = `${show ? '▾' : '▸'} ✅ ${feitos} (${done.length}) · ${show ? 'ocultar' : 'mostrar'}`;
     h.onclick = () => { localStorage.setItem('showDone', show ? '0' : '1'); renderItems(); };
     ul.append(h);
-    if (show) CATS.map(c => [c, done.filter(i => catOf(i.name, tipo) === c)]).filter(x => x[1].length).forEach(([c, list]) => {
-      const s = document.createElement('li'); s.className = 'cat sub'; s.textContent = c; ul.append(s);
+    if (show) secoes(done).forEach(([c, list]) => {
+      if (c) { const s = document.createElement('li'); s.className = 'cat sub'; s.textContent = c; ul.append(s); }
       list.forEach(it => ul.append(itemLi(g, it, c)));
     });
   }
-  $('#progress').textContent = g.items.length ? `${done.length} de ${g.items.length} ${lemb ? 'prontos' : 'comprados'}` : '';
+  $('#progress').textContent = g.items.length ? `${done.length} de ${g.items.length} ${pd ? 'concluídas' : lemb ? 'prontos' : 'comprados'}` : '';
   $('#noItems').classList.toggle('hidden', g.items.length > 0);
 }
 function itemLi(g, it, cat) {
-  const preco = tipoDe(g) === 'compra' && priceOf(it.name);
-  const li = document.createElement('li'); li.dataset.id = it.id; li.dataset.cat = it.done ? '' : cat;
+  const pd = tipoDe(g) === 'pendencia', preco = tipoDe(g) === 'compra' && priceOf(it.name);
+  const li = document.createElement('li'); li.dataset.id = it.id; li.dataset.cat = it.done ? 'feito' : cat;
   if (it.done) li.className = 'done';
-  li.innerHTML = `${it.done ? '' : '<span class="grip" title="Arraste para reordenar">⠿</span>'}<input type="checkbox" ${it.done ? 'checked' : ''}><span class="name">${esc(it.name)}</span>
-    ${preco ? `<small class="price" title="${esc(priceTitle(preco))}">${priceTxt(preco)}</small>` : ''}<span class="q" title="Editar quantidade">${esc(it.qty || '')}</span><button class="del" title="Remover">✕</button>`;
+  li.innerHTML = `${it.done ? '' : '<span class="grip" title="Arraste para reordenar">⠿</span>'}<input type="checkbox" ${it.done ? 'checked' : ''}><span class="name">${esc(it.name)}${pd && it.note ? `<small class="note">${esc(it.note)}</small>` : ''}</span>
+    ${preco ? `<small class="price" title="${esc(priceTitle(preco))}">${priceTxt(preco)}</small>` : ''}${pd ? '<button class="edit" title="Editar">✏️</button>' : `<span class="q" title="Editar quantidade">${esc(it.qty || '')}</span>`}<button class="del" title="Remover">✕</button>`;
   li.querySelector('input').onchange = () => { it.done = !it.done; save(); renderItems(); };
   li.querySelector('.name').onclick = () => { it.done = !it.done; save(); renderItems(); };
-  li.querySelector('.q').onclick = () => { const q = prompt(`Quantidade de ${it.name}:`, it.qty || ''); if (q !== null) { it.qty = q.trim(); save(); renderItems(); } };
+  if (pd) li.querySelector('.edit').onclick = () => editPend(it);
+  else li.querySelector('.q').onclick = () => { const q = prompt(`Quantidade de ${it.name}:`, it.qty || ''); if (q !== null) { it.qty = q.trim(); save(); renderItems(); } };
   const pr = li.querySelector('.price'); if (pr) pr.onclick = () => window.app.priceTap?.(it.name);
   li.querySelector('.del').onclick = () => { g.items = g.items.filter(x => x !== it); save(); renderItems(); };
   const grip = li.querySelector('.grip'); if (grip) grip.onpointerdown = e => drag(e, li);
   return li;
 }
+
+/* Editar pendência: o que fazer e observação */
+let pendId = null;
+function editPend(it) {
+  pendId = it.id; $('#pendName').value = it.name; $('#pendNote').value = it.note || ''; $('#pendDlg').showModal();
+}
+$('#pendCancel').onclick = () => $('#pendDlg').close();
+$('#pendDlg form').onsubmit = () => {
+  const it = grp()?.items.find(x => x.id === pendId), name = $('#pendName').value.trim(); if (!it || !name) return;
+  it.name = cap(name); it.note = $('#pendNote').value.trim(); save(); renderItems();
+};
 
 /* Arrastar para reordenar (dentro da mesma categoria; funciona com toque) */
 function drag(e, li) {
@@ -193,11 +215,12 @@ function drag(e, li) {
   addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 }
 
-function addItem(name, qty = '') {
+function addItem(name, qty = '', note = '') {
   name = cap(name.trim()); if (!name) return;
   const g = grp(), ex = g.items.find(i => norm(i.name) === norm(name));
-  if (ex) { ex.qty = qty || ex.qty; ex.done = false; }
-  else g.items.push({ id: uid(), name, qty, done: false });
+  if (ex) { ex.qty = qty || ex.qty; ex.note = note || ex.note || ''; ex.done = false; }
+  else g.items.push({ id: uid(), name, qty, note, done: false });
+  if (tipoDe(g) === 'pendencia') return null;
   return learn(name, tipoDe(g)) ? name : null; // devolve o nome se for produto novo
 }
 
@@ -219,15 +242,15 @@ function askCat(name) {
 
 $('#itemForm').onsubmit = e => {
   e.preventDefault();
-  const novo = addItem($('#itemName').value, $('#itemQty').value.trim()); save();
-  $('#itemName').value = ''; $('#itemQty').value = ''; hideSuggest();
+  const novo = addItem($('#itemName').value, $('#itemQty').value.trim(), $('#itemNote').value.trim()); save();
+  $('#itemName').value = ''; $('#itemQty').value = ''; $('#itemNote').value = ''; hideSuggest();
   if (novo) askCat(novo); else $('#catPick').classList.add('hidden');
   renderItems(); $('#itemName').focus();
 };
 
 $('#clearDone').onclick = () => {
-  const g = grp(); if (!g.items.some(i => i.done)) return toast('Nada marcado como comprado');
-  if (confirm('Remover os itens já comprados?')) { g.items = g.items.filter(i => !i.done); save(); renderItems(); }
+  const g = grp(), pd = tipoDe(g) === 'pendencia'; if (!g.items.some(i => i.done)) return toast(pd ? 'Nada concluído' : 'Nada marcado como comprado');
+  if (confirm(pd ? 'Remover as pendências concluídas?' : 'Remover os itens já comprados?')) { g.items = g.items.filter(i => !i.done); save(); renderItems(); }
 };
 
 // Lembretes: desmarca tudo para usar a mesma lista de novo
@@ -237,8 +260,8 @@ $('#resetBtn').onclick = () => {
 };
 
 $('#shareBtn').onclick = async () => {
-  const g = grp();
-  const txt = `*${g.name}*\n` + g.items.filter(i => !i.done).map(i => `- ${i.name}${i.qty ? ' (' + i.qty + ')' : ''}`).join('\n');
+  const g = grp(), extra = i => tipoDe(g) === 'pendencia' ? i.note : i.qty;
+  const txt = `*${g.name}*\n` + g.items.filter(i => !i.done).map(i => `- ${i.name}${extra(i) ? ' (' + extra(i) + ')' : ''}`).join('\n');
   try {
     if (navigator.share) await navigator.share({ text: txt });
     else { await navigator.clipboard.writeText(txt); toast('Lista copiada!'); }
@@ -250,8 +273,9 @@ let sel = -1;
 function hideSuggest() { $('#suggest').classList.add('hidden'); sel = -1; }
 $('#itemName').oninput = () => {
   const q = norm($('#itemName').value), ul = $('#suggest');
-  if (!q) return hideSuggest();
-  const tipo = tipoAtual(), preco = p => tipo === 'compra' && priceOf(p);
+  const tipo = tipoAtual();
+  if (!q || !TIPOS[tipo]) return hideSuggest();
+  const preco = p => tipo === 'compra' && priceOf(p);
   const list = TIPOS[tipo].prods.filter(p => norm(p).includes(q))
     .sort((a, b) => norm(b).startsWith(q) - norm(a).startsWith(q) || a.localeCompare(b)).slice(0, 8);
   if (!list.length) return hideSuggest();
@@ -274,8 +298,9 @@ $('#itemName').onkeydown = e => {
 $('#itemName').onblur = () => setTimeout(hideSuggest, 150);
 
 /* ---------- Importar ---------- */
+const semMarcador = line => line.replace(/^\s*(\[[^\]]*\]\s*)?([-*•·▪►✓✔☐☑+]|\d+[.)]\s)\s*/, '').replace(/[*_~]/g, '').trim();
 function parseLine(line) {
-  let s = line.replace(/^\s*(\[[^\]]*\]\s*)?([-*•·▪►✓✔☐☑+]|\d+[.)]\s)\s*/, '').replace(/[*_~]/g, '').trim();
+  let s = semMarcador(line);
   if (!s) return null;
   let qty = '', m;
   const unit = '(?:(?:kg|g|gr|l|lt|ml|un|und|unid|dz|duzias?|pct|pacotes?|cx|caixas?|latas?|garrafas?)\\.?(?![a-zà-ú]))';
@@ -284,10 +309,17 @@ function parseLine(line) {
   s = s.replace(/\s*[-:=]\s*$/, '').trim();
   return s ? { name: s, qty: qty.replace(/\s+/g, ' ').trim() } : null;
 }
-$('#importBtn').onclick = () => { $('#importText').value = ''; $('#importDlg').showModal(); };
+$('#importBtn').onclick = () => {
+  const pd = tipoAtual() === 'pendencia';
+  $('#importHelp').textContent = 'Cole o texto (ex: do WhatsApp). ' + (pd ? 'Cada linha vira uma pendência.'
+    : 'Cada linha vira um item. Quantidades como "2 ovos", "banana x6" ou "leite - 3" são reconhecidas.');
+  $('#importText').placeholder = pd ? 'comprar lâmpada\ntrocar o chuveiro' : 'ovos 12\nbanana\n2 abacates';
+  $('#importText').value = ''; $('#importDlg').showModal();
+};
 $('#importDlg').onclose = () => {
   if ($('#importDlg').returnValue !== 'ok') return;
-  const lines = $('#importText').value.split(/\r?\n/).map(parseLine).filter(Boolean);
+  const parse = tipoAtual() === 'pendencia' ? l => { const name = semMarcador(l); return name && { name }; } : parseLine; // em pendência, número não é quantidade
+  const lines = $('#importText').value.split(/\r?\n/).map(parse).filter(Boolean);
   lines.forEach(l => addItem(l.name, l.qty)); save(); renderItems();
   toast(`${lines.length} ite${lines.length === 1 ? 'm importado' : 'ns importados'}`);
 };
@@ -345,7 +377,7 @@ function setProdTipo(tipo) {
 }
 $('#prodTipo').onclick = e => { const b = e.target.closest('button'); if (b) setProdTipo(b.dataset.t); };
 $('#prodCat').onchange = renderProd;
-$('#menuBtn').onclick = () => { setProdTipo(tipoAtual()); $('#prodDlg').showModal(); };
+$('#menuBtn').onclick = () => { const t = tipoAtual(); setProdTipo(TIPOS[t] ? t : 'compra'); $('#prodDlg').showModal(); };
 $('#prodFilter').oninput = renderProd;
 $('#prodList').onclick = e => {
   const b = e.target.closest('.del'); if (b) { const t = TIPOS[prodTipo]; t.prods = t.prods.filter(p => p !== b.dataset.p); saveProd(prodTipo); renderProd(); return; }

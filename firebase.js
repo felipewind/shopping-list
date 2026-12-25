@@ -58,7 +58,7 @@ async function start() {
     }
     return Promise.all(ps);
   }
-  const itemDoc = (it, ordem) => ({ nome: it.name, qtd: it.qty || '', feito: !!it.done, ordem, por: email });
+  const itemDoc = (it, ordem) => ({ nome: it.name, qtd: it.qty || '', obs: it.note || '', feito: !!it.done, ordem, por: email });
 
   // Campos do doc do grupo com o cadastro de cada tipo de lista
   const CAMPOS = { compra: { prods: 'produtos', cats: 'categorias' }, lembrete: { prods: 'lembretes', cats: 'categoriasLembretes' } };
@@ -74,7 +74,7 @@ async function start() {
         const oi = new Map((o ? o.items : []).map((i, k) => [i.id, [i, k]]));
         g.items.forEach((it, k) => {
           const [x, ok] = oi.get(it.id) || []; oi.delete(it.id);
-          if (!x || ok !== k || x.name !== it.name || x.qty !== it.qty || x.done !== it.done) ops.push(['set', iref(g.id, it.id), itemDoc(it, k)]);
+          if (!x || ok !== k || x.name !== it.name || x.qty !== it.qty || (x.note || '') !== (it.note || '') || x.done !== it.done) ops.push(['set', iref(g.id, it.id), itemDoc(it, k)]);
         });
         for (const id of oi.keys()) ops.push(['del', iref(g.id, id)]);
       }
@@ -109,7 +109,7 @@ async function start() {
       snap.docs.forEach(d => {
         seen.add(d.id); gmeta[d.id] = d.data();
         if (!itemUnsubs[d.id]) itemUnsubs[d.id] = onSnapshot(collection(db, 'grupos', id, 'listas', d.id, 'itens'), s => {
-          gitems[d.id] = Object.fromEntries(s.docs.map(x => { const v = x.data(); return [x.id, { id: x.id, name: v.nome, qty: v.qtd || '', done: !!v.feito, ordem: v.ordem }]; }));
+          gitems[d.id] = Object.fromEntries(s.docs.map(x => { const v = x.data(); return [x.id, { id: x.id, name: v.nome, qty: v.qtd || '', note: v.obs || '', done: !!v.feito, ordem: v.ordem }]; }));
           emit();
         }, fail);
       });

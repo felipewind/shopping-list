@@ -154,3 +154,9 @@ dialog .body>.foot{position:sticky;bottom:-12px;margin:12px -20px -12px;padding:
 #groupsView .empty{padding:12px 0}
 .prog{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #resetBtn{padding:6px 12px;font-size:.85rem;margin-bottom:4px}
+/* Pendências */
+#itemForm{flex-wrap:wrap}
+#itemNote{flex:1 0 100%}
+.items .note{display:block;color:var(--m);font-size:.85rem;margin-top:2px;white-space:pre-line}
+#groupTipo button,#listTipo button{white-space:nowrap;font-size:.82rem;padding:8px 2px}
+#items{padding-top:8px}
