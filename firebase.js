@@ -60,13 +60,17 @@ async function start() {
   }
   const itemDoc = (it, ordem) => ({ nome: it.name, qtd: it.qty || '', feito: !!it.done, ordem, por: email });
 
+  // Campos do doc do grupo com o cadastro de cada tipo de lista
+  const CAMPOS = { compra: { prods: 'produtos', cats: 'categorias' }, lembrete: { prods: 'lembretes', cats: 'categoriasLembretes' } };
+  const setCadastros = c => { for (const [tipo, f] of Object.entries(CAMPOS)) { app.setProducts(c?.[f.prods], tipo); app.setCats(c?.[f.cats], tipo); } };
+
   // Store usado pelo app.js: compara com o último estado sincronizado e grava só o que mudou
   const store = {
     save(d) {
       const ops = [], old = new Map(last.groups.map(g => [g.id, g]));
       for (const g of d.groups) {
         const o = old.get(g.id); old.delete(g.id);
-        if (!o || o.name !== g.name) ops.push(['set', gref(g.id), { nome: g.name }]);
+        if (!o || o.name !== g.name || (o.type || 'compra') !== (g.type || 'compra')) ops.push(['set', gref(g.id), { nome: g.name, tipo: g.type || 'compra' }]);
         const oi = new Map((o ? o.items : []).map((i, k) => [i.id, [i, k]]));
         g.items.forEach((it, k) => {
           const [x, ok] = oi.get(it.id) || []; oi.delete(it.id);
@@ -77,13 +81,13 @@ async function start() {
       for (const o of old.values()) { o.items.forEach(i => ops.push(['del', iref(o.id, i.id)])); ops.push(['del', gref(o.id)]); }
       last = clone(d); commit(ops);
     },
-    saveProd(p) { updateDoc(doc(db, 'grupos', grupoId), { produtos: p }).catch(fail); },
-    saveCats(c) { updateDoc(doc(db, 'grupos', grupoId), { categorias: c }).catch(fail); },
+    saveProd(p, tipo) { updateDoc(doc(db, 'grupos', grupoId), { [CAMPOS[tipo].prods]: p }).catch(fail); },
+    saveCats(c, tipo) { updateDoc(doc(db, 'grupos', grupoId), { [CAMPOS[tipo].cats]: c }).catch(fail); },
   };
 
   function emit() {
     const d = { groups: Object.keys(gmeta).sort().map(gid => ({
-      id: gid, name: gmeta[gid].nome,
+      id: gid, name: gmeta[gid].nome, type: gmeta[gid].tipo || 'compra',
       items: Object.values(gitems[gid] || {}).sort((a, b) => (a.ordem ?? 1e9) - (b.ordem ?? 1e9) || (a.id < b.id ? -1 : 1))
         .map(({ ordem, ...i }) => i),
     })) };
@@ -99,7 +103,7 @@ async function start() {
   function selectGrupo(id) {
     stopGrupo(); grupoId = id; localStorage.setItem(GRUPO_KEY, id);
     const c = grupo(); compras.onGrupo(id);
-    app.use(store, '👥 ' + (c ? c.nome : 'Grupo')); app.setData({ groups: [] }); app.setProducts(c && c.produtos); app.setCats(c && c.categorias);
+    app.use(store, '👥 ' + (c ? c.nome : 'Grupo')); app.setData({ groups: [] }); setCadastros(c);
     grupoUnsubs.push(onSnapshot(collection(db, 'grupos', id, 'listas'), snap => {
       const seen = new Set();
       snap.docs.forEach(d => {
@@ -125,7 +129,7 @@ async function start() {
   function migrate() {
     const local = app.loadLocal(), ops = [];
     local.groups.forEach(g => {
-      ops.push(['set', gref(g.id), { nome: g.name }]);
+      ops.push(['set', gref(g.id), { nome: g.name, ...(g.type && { tipo: g.type }) }]);
       g.items.forEach((it, k) => ops.push(['set', iref(g.id, it.id), itemDoc(it, k)]));
     });
     commit(ops); localStorage.setItem(MIG_KEY, '1');
@@ -166,7 +170,7 @@ async function start() {
       }
       const c = grupo() || grupos.find(x => x.id === (localStorage.getItem(GRUPO_KEY))) || grupos[0];
       if (c.id !== grupoId) selectGrupo(c.id);
-      else { app.use(store, '👥 ' + c.nome); app.setProducts(c.produtos); app.setCats(c.categorias); }
+      else { app.use(store, '👥 ' + c.nome); setCadastros(c); }
       render();
     };
     unsubs.push(onSnapshot(query(collection(db, 'grupos'), where('membros', 'array-contains', email)), s => onGrupos(0, s), fail));

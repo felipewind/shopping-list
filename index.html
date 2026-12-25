@@ -15,16 +15,21 @@
   <button id="back" class="icon hidden" title="Voltar">←</button>
   <h1 id="title">🛒 Minhas Listas</h1>
   <button id="accountBtn" class="icon hidden" title="Conta e grupos">👤</button>
-  <button id="menuBtn" class="icon" title="Produtos cadastrados">⚙️</button>
+  <button id="menuBtn" class="icon" title="Itens cadastrados">⚙️</button>
 </header>
 
 <main>
   <!-- Tela de listas -->
   <section id="groupsView">
     <form id="groupForm" class="row">
-      <input id="groupName" placeholder="Nova lista (ex: Mercado, Farmácia)" autocomplete="off" required>
+      <input id="groupName" placeholder="Nova lista (ex: Mercado, Viagem)" autocomplete="off" required>
       <button class="primary">+ Criar</button>
     </form>
+    <div id="groupTipo" class="seg tipo">
+      <button type="button" data-t="compra" class="on">🛒 Compras</button>
+      <button type="button" data-t="lembrete">🎒 Lembretes</button>
+    </div>
+    <h2 class="sec">🛒 Compras</h2>
     <div id="comprasBar" class="toolbar hidden">
       <button id="compraBtn">📷 Registrar compra</button>
       <button id="histBtn">🧾 Compras</button>
@@ -33,7 +38,10 @@
     <input id="compraFoto" type="file" accept="image/*,application/pdf" multiple hidden>
     <div id="recBox"></div>
     <ul id="groups" class="cards"></ul>
-    <p id="noGroups" class="empty">Nenhuma lista ainda. Crie uma acima 👆</p>
+    <p id="noGroups" class="empty">Nenhuma lista de compras ainda. Crie uma acima 👆</p>
+    <h2 class="sec">🎒 Lembretes</h2>
+    <ul id="lembretes" class="cards"></ul>
+    <p id="noLembretes" class="empty">Nenhuma lista de lembretes. Crie uma acima ou toque no ✏️ de uma lista para trocar o tipo.</p>
   </section>
 
   <!-- Tela de itens -->
@@ -49,17 +57,36 @@
     </form>
     <div id="catPick" class="catpick hidden"></div>
     <div class="toolbar">
-      <button id="catBtn" title="Escolher vários produtos do catálogo">🗂️ Catálogo</button>
+      <button id="catBtn" title="Escolher vários itens de uma vez">🗂️ Catálogo</button>
       <button id="importBtn">📋 Importar</button>
       <button id="shareBtn">📤 Copiar</button>
       <button id="clearDone" title="Remover os itens já comprados">🧹 Limpar</button>
     </div>
-    <p id="progress" class="muted"></p>
+    <div class="prog"><p id="progress" class="muted"></p>
+      <button id="resetBtn" class="hidden" title="Desmarcar tudo para usar a lista de novo">🔄 Recomeçar</button>
+    </div>
     </div>
     <ul id="items" class="items"></ul>
     <p id="noItems" class="empty">Lista vazia. Adicione itens ou importe um texto.</p>
   </section>
 </main>
+
+<!-- Editar lista (nome e tipo) -->
+<dialog id="listDlg">
+  <form method="dialog">
+    <h2>Editar lista</h2>
+    <div class="body"><input id="listName" placeholder="Nome da lista" autocomplete="off" required>
+    <div id="listTipo" class="seg tipo">
+      <button type="button" data-t="compra" class="on">🛒 Compras</button>
+      <button type="button" data-t="lembrete">🎒 Lembretes</button>
+    </div>
+    <p class="muted">Trocar o tipo não apaga nenhum item.</p></div>
+    <div class="actions">
+      <button id="listCancel" type="button">Cancelar</button>
+      <button class="primary">Salvar</button>
+    </div>
+  </form>
+</dialog>
 
 <!-- Importar -->
 <dialog id="importDlg">
@@ -97,8 +124,12 @@
 <!-- Cadastro de produtos -->
 <dialog id="prodDlg">
   <form method="dialog">
-    <h2>Produtos comuns</h2>
-    <div class="body"><p class="muted">Usados no autocompletar. Itens que você adiciona entram aqui automaticamente. Toque no nome para mudar a categoria.</p>
+    <h2>Itens comuns</h2>
+    <div class="body"><div id="prodTipo" class="seg tipo">
+      <button type="button" data-t="compra" class="on">🛒 Compras</button>
+      <button type="button" data-t="lembrete">🎒 Lembretes</button>
+    </div>
+    <p class="muted">Usados no autocompletar. Itens que você adiciona entram aqui automaticamente. Toque no nome para mudar a categoria.</p>
     <div class="row">
       <input id="prodNew" placeholder="Novo produto" autocomplete="off">
       <button id="prodAdd" type="button" class="primary">+</button>

@@ -240,8 +240,8 @@ NÃO inclua CPF, endereço nem dados do consumidor. Números com ponto decimal.`
   function renderProd() {
     const name = prodAtual, k = key(name), rows = [];
     hist.forEach(c => (c.itens || []).forEach(i => { if (key(i.produto) === k) rows.push({ ...i, data: c.data, mercado: c.mercado }); }));
-    const r = recs[k], ult = precos[k]?.data, grupos = app.data.groups;
-    const gsel = r?.lista || app.current || grupos[0]?.id;
+    const r = recs[k], ult = precos[k]?.data, grupos = app.listasCompra;
+    const gsel = r?.lista || grupos.find(g => g.id === app.current)?.id || grupos[0]?.id;
     let h = `<div class="rec"><label>🔁 Comprar de novo a cada <input id="recDias" inputmode="numeric" value="${r?.dias || ''}" placeholder="—"> dias</label>
       ${grupos.length ? `<label>e pôr na lista <select id="recGrupo">${grupos.map(g => `<option value="${g.id}" ${g.id === gsel ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></label>` : ''}
       <div class="btns"><button type="button" class="primary" data-act="recSave">Salvar</button>${r ? '<button type="button" data-act="recDel">Parar</button>' : ''}</div>
@@ -277,7 +277,7 @@ NÃO inclua CPF, endereço nem dados do consumidor. Números com ponto decimal.`
 
   /* ---------- Recorrentes: aviso na tela inicial e item automático na lista ---------- */
   function recCheck() {
-    const box = $('#recBox'), grupos = app.data.groups, list = [];
+    const box = $('#recBox'), grupos = app.listasCompra, list = [];
     for (const [k, r] of Object.entries(recs)) {
       const ult = precos[k]?.data; if (!ult) continue;
       const prox = addDias(ult, r.dias), falta = diasAte(prox);

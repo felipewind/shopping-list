@@ -148,3 +148,9 @@ dialog .body>.foot{position:sticky;bottom:-12px;margin:12px -20px -12px;padding:
 .picklist label.na{opacity:.6}
 .picklist .price{white-space:normal;cursor:default;text-decoration:none;font-size:.75rem;color:var(--g);text-align:right;max-width:45%}
 .stick .toolbar{flex-wrap:nowrap;gap:6px}.stick .toolbar button{white-space:nowrap;font-size:.82rem;padding:6px 4px;min-width:0}
+/* Tela inicial: seções Compras e Lembretes */
+.sec{margin:18px 0 8px;font-size:1rem}
+#groupTipo{margin:0 0 12px}
+#groupsView .empty{padding:12px 0}
+.prog{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#resetBtn{padding:6px 12px;font-size:.85rem;margin-bottom:4px}

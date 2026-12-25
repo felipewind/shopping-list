@@ -19,8 +19,8 @@ Objetivo: manter o app no GitHub Pages (repo público), adicionar login com Goog
 
 ```
 allowlist/{email}                  { addedAt, addedBy }
-grupos/{grupoId}                   { nome, ownerEmail, membros: [emails], produtos: [nomes], createdAt }
-grupos/{grupoId}/listas/{listaId}    { nome, ordem, createdAt }
+grupos/{grupoId}                   { nome, ownerEmail, membros: [emails], produtos: [nomes], categorias, lembretes: [nomes], categoriasLembretes, createdAt }
+grupos/{grupoId}/listas/{listaId}    { nome, tipo: 'compra'|'lembrete' (sem tipo = compra), ordem, createdAt }
 grupos/{grupoId}/listas/{listaId}/itens/{itemId}
                                    { nome, qtd, feito, ordem, updatedAt, updatedBy }
 ```
